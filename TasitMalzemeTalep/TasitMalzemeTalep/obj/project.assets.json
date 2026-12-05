@@ -326,11 +326,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\projeler\\TasitMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep.csproj",
+      "projectUniqueName": "C:\\Users\\Zilan\\Documents\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep.csproj",
       "projectName": "TasitMalzemeTalep",
-      "projectPath": "C:\\projeler\\TasitMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep.csproj",
+      "projectPath": "C:\\Users\\Zilan\\Documents\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep.csproj",
       "packagesPath": "C:\\Users\\Zilan\\.nuget\\packages\\",
-      "outputPath": "C:\\projeler\\TasitMalzemeTalep\\TasitMalzemeTalep\\obj\\",
+      "outputPath": "C:\\Users\\Zilan\\Documents\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "C:\\Users\\Zilan\\AppData\\Roaming\\NuGet\\NuGet.Config",

@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "p/UO8UJ43M4=",
+  "dgSpecHash": "CA28J+W1LFk=",
   "success": true,
-  "projectFilePath": "C:\\projeler\\TasitMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep.csproj",
+  "projectFilePath": "C:\\Users\\Zilan\\Documents\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\Zilan\\.nuget\\packages\\sqlite\\3.53.4\\sqlite.3.53.4.nupkg.sha512",
     "C:\\Users\\Zilan\\.nuget\\packages\\sqlitepclraw.bundle_e_sqlite3\\3.0.5\\sqlitepclraw.bundle_e_sqlite3.3.0.5.nupkg.sha512",
