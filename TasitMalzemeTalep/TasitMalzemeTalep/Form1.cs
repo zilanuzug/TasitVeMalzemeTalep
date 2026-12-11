@@ -266,13 +266,6 @@ namespace TasitMalzemeTalep
 
                         using (var rdr = cmd.ExecuteReader())
                         {
-                            if (rdr.GetSchemaTable().Select("ColumnName = 'AktifMi'").Length > 0 &&
-    rdr["AktifMi"] != DBNull.Value && Convert.ToInt32(rdr["AktifMi"]) == 0)
-                            {
-                                VeritabaniYardimcisi.LogKaydet($"Pasif hesapla giriş denemesi engellendi: {txtKullanici.Text.Trim()}");
-                                MessageBox.Show("Hesabınız sistem yöneticisi tarafından pasif duruma alınmıştır. Lütfen yöneticinizle iletişime geçiniz.", "Erişim Engellendi", MessageBoxButtons.OK, MessageBoxIcon.Stop);
-                                return;
-                            }
                             if (rdr.Read())
                             {
                                 int kullaniciId = Convert.ToInt32(rdr["Id"]);
