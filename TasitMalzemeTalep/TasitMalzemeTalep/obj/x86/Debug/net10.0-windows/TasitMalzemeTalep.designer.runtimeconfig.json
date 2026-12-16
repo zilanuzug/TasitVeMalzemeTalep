@@ -12,8 +12,8 @@
       }
     ],
     "additionalProbingPaths": [
-      "C:\\Users\\Zilan\\.dotnet\\store\\|arch|\\|tfm|",
-      "C:\\Users\\Zilan\\.nuget\\packages"
+      "C:\\Users\\Hp\\.dotnet\\store\\|arch|\\|tfm|",
+      "C:\\Users\\Hp\\.nuget\\packages"
     ],
     "configProperties": {
       "System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization": false,

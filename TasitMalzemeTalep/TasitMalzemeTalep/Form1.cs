@@ -61,6 +61,7 @@ namespace TasitMalzemeTalep
             this.FormClosed += (s, e) => { Application.Exit(); };
         }
 
+
         private void btnGiris_Click(object sender, EventArgs e)
         {
             string kAdi = txtKullaniciAdi.Text.Trim();
@@ -68,16 +69,26 @@ namespace TasitMalzemeTalep
 
             if (string.IsNullOrEmpty(kAdi) || string.IsNullOrEmpty(sifre))
             {
-                MessageBox.Show("Lütfen kullanıcı adı ve şifrenizi giriniz!", "Eksik Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Lütfen kullanıcı adı ve şifrenizi giriniz!",
+                    "Eksik Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            using (var baglanti = new SQLiteConnection("Data Source=TalepSistemi.db;Version=3;"))
+            bool girisBasarili = false;
+
+            string adSoyad = "";
+            string birim = "";
+            string rol = "";
+
+            try
             {
-                try
+                using (var baglanti = VeritabaniYardimcisi.YeniBaglantiAc())
                 {
-                    baglanti.Open();
-                    string sql = "SELECT AdSoyad, Birim, Rol FROM Kullanicilar WHERE KullaniciAdi = @kadi AND Sifre = @sifre";
+                    string sql = @"SELECT AdSoyad, Birim, Rol
+                           FROM Kullanicilar
+                           WHERE KullaniciAdi = @kadi
+                           AND Sifre = @sifre";
+
                     using (var komut = new SQLiteCommand(sql, baglanti))
                     {
                         komut.Parameters.AddWithValue("@kadi", kAdi);
@@ -87,30 +98,44 @@ namespace TasitMalzemeTalep
                         {
                             if (okuyucu.Read())
                             {
-                                VeritabaniYardimcisi.AktifKullaniciAdi = kAdi;
-                                VeritabaniYardimcisi.AktifAdSoyad = okuyucu["AdSoyad"]?.ToString() ?? kAdi;
-                                VeritabaniYardimcisi.AktifBirim = okuyucu["Birim"]?.ToString() ?? "Genel Birim";
-                                VeritabaniYardimcisi.AktifRol = okuyucu["Rol"]?.ToString() ?? "Personel";
+                                adSoyad = okuyucu["AdSoyad"]?.ToString() ?? kAdi;
+                                birim = okuyucu["Birim"]?.ToString() ?? "Genel Birim";
+                                rol = okuyucu["Rol"]?.ToString() ?? "Personel";
 
-                                Form2 anaMenu = new Form2();
-                                anaMenu.Show();
-                                this.Hide();
-                            }
-                            else
-                            {
-                                MessageBox.Show("Kullanıcı adı veya şifre hatalı!", "Hatalı Giriş", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                                txtSifre.Clear();
-                                txtSifre.Focus();
+                                girisBasarili = true;
                             }
                         }
                     }
                 }
-                catch (Exception ex)
+
+                // Veritabanı bağlantısı kapandıktan sonra kullanıcı bilgilerini aktar.
+                if (girisBasarili)
                 {
-                    MessageBox.Show("Giriş hatası: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    VeritabaniYardimcisi.AktifKullaniciAdi = kAdi;
+                    VeritabaniYardimcisi.AktifAdSoyad = adSoyad;
+                    VeritabaniYardimcisi.AktifBirim = birim;
+                    VeritabaniYardimcisi.AktifRol = rol;
+
+                    Form2 anaMenu = new Form2();
+                    anaMenu.Show();
+                    this.Hide();
+                }
+                else
+                {
+                    MessageBox.Show("Kullanıcı adı veya şifre hatalı!",
+                        "Hatalı Giriş", MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+                    txtSifre.Clear();
+                    txtSifre.Focus();
                 }
             }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Giriş hatası: " + ex.Message,
+                    "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
+
 
         private void Form1_Load(object sender, EventArgs e) { }
     }

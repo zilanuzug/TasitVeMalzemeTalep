@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("TasitMalzemeTalep")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+780c8885d41ebeb0e05afbea67c5b3b13f9ba856")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+f182fa37cd068a3d0f81dbe592f7fcf2d25ce3eb")]
 [assembly: System.Reflection.AssemblyProductAttribute("TasitMalzemeTalep")]
 [assembly: System.Reflection.AssemblyTitleAttribute("TasitMalzemeTalep")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
