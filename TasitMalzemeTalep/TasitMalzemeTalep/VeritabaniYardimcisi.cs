@@ -7,12 +7,19 @@ namespace TasitMalzemeTalep
     public static class VeritabaniYardimcisi
     {
         private static string dbDosyasi = "TalepSistemi.db";
-        private static string baglantiCumlesi = $"Data Source={dbDosyasi};Version=3;";
+        public static string BaglantiCumlesi = $"Data Source={dbDosyasi};Version=3;";
 
         public static string AktifKullaniciAdi = "";
         public static string AktifAdSoyad = "";
         public static string AktifBirim = "";
         public static string AktifRol = "";
+
+        public static SQLiteConnection YeniBaglantiAc()
+        {
+            var baglanti = new SQLiteConnection(BaglantiCumlesi);
+            baglanti.Open();
+            return baglanti;
+        }
 
         public static void VeritabaniniHazirla()
         {
@@ -21,10 +28,8 @@ namespace TasitMalzemeTalep
                 SQLiteConnection.CreateFile(dbDosyasi);
             }
 
-            using (var baglanti = new SQLiteConnection(baglantiCumlesi))
+            using (var baglanti = YeniBaglantiAc())
             {
-                baglanti.Open();
-
                 string sqlKullanicilar = @"
                     CREATE TABLE IF NOT EXISTS Kullanicilar (
                         Id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -121,6 +126,7 @@ namespace TasitMalzemeTalep
                 SutunYoksaEkle(baglanti, "MalzemeTalepleri", "YoneticiNotu", "TEXT");
                 SutunYoksaEkle(baglanti, "TasitTalepleri", "YoneticiNotu", "TEXT");
                 SutunYoksaEkle(baglanti, "TasitTalepleri", "BitisSaati", "TEXT");
+                SutunYoksaEkle(baglanti, "TasitTalepleri", "AtananPlaka", "TEXT");
                 SutunYoksaEkle(baglanti, "Araclar", "GorevBitisZamani", "TEXT");
 
                 BirimYoksaEkle(baglanti, "Yönetim / Müdürlük");
@@ -128,6 +134,7 @@ namespace TasitMalzemeTalep
                 BirimYoksaEkle(baglanti, "İdari ve Mali İşler");
                 BirimYoksaEkle(baglanti, "Destek Hizmetleri");
 
+                // Varsayılan Admin yoksa ekle
                 using (var kontrol = new SQLiteCommand("SELECT COUNT(*) FROM Kullanicilar WHERE Rol = 'Admin'", baglanti))
                 {
                     if ((long)kontrol.ExecuteScalar() == 0)
@@ -136,19 +143,42 @@ namespace TasitMalzemeTalep
                             ekle.ExecuteNonQuery();
                     }
                 }
+
+                // Malzemeler tablosu boşsa örnek stokları dinamik yükle
+                using (var kontrolMalz = new SQLiteCommand("SELECT COUNT(*) FROM Malzemeler", baglanti))
+                {
+                    if ((long)kontrolMalz.ExecuteScalar() == 0)
+                    {
+                        MalzemeYoksaEkle(baglanti, "A4 Fotokopi Kağıdı", 50, "Paket");
+                        MalzemeYoksaEkle(baglanti, "Siyah Lazer Toner", 10, "Adet");
+                        MalzemeYoksaEkle(baglanti, "Cat6 Ağ Kablosu", 200, "Metre");
+                        MalzemeYoksaEkle(baglanti, "32 GB USB Bellek", 15, "Adet");
+                        MalzemeYoksaEkle(baglanti, "Zımba Teli", 30, "Kutu");
+                    }
+                }
+
+                // Araçlar tablosu boşsa örnek filoyu dinamik yükle
+                using (var kontrolArac = new SQLiteCommand("SELECT COUNT(*) FROM Araclar", baglanti))
+                {
+                    if ((long)kontrolArac.ExecuteScalar() == 0)
+                    {
+                        AracYoksaEkle(baglanti, "65 AA 101", "Binek", "Renault Megane", "Müsait");
+                        AracYoksaEkle(baglanti, "65 BB 202", "Minibüs", "Ford Transit", "Müsait");
+                        AracYoksaEkle(baglanti, "65 CC 303", "Hafif Ticari", "Fiat Doblo", "Müsait");
+                        AracYoksaEkle(baglanti, "65 DD 404", "Arazi / Pikap", "Toyota Hilux", "Bakımda");
+                    }
+                }
             }
             SuresiDolanAraclariMusaitYap();
         }
 
-        // Bitiş saati dolan görevdeki araçları otomatik 'Müsait' yapar
         public static int SuresiDolanAraclariMusaitYap()
         {
             int guncellenen = 0;
             try
             {
-                using (var baglanti = new SQLiteConnection(baglantiCumlesi))
+                using (var baglanti = YeniBaglantiAc())
                 {
-                    baglanti.Open();
                     string simdi = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
                     string sql = @"UPDATE Araclar 
                                    SET Durum = 'Müsait', GorevBitisZamani = NULL 
@@ -174,9 +204,8 @@ namespace TasitMalzemeTalep
         {
             try
             {
-                using (var baglanti = new SQLiteConnection(baglantiCumlesi))
+                using (var baglanti = YeniBaglantiAc())
                 {
-                    baglanti.Open();
                     using (var cmd = new SQLiteCommand("INSERT INTO IslemGecmisi (KullaniciAdi, Islem, TarihSaat) VALUES (@k, @i, @t)", baglanti))
                     {
                         cmd.Parameters.AddWithValue("@k", string.IsNullOrEmpty(AktifKullaniciAdi) ? "Sistem" : AktifKullaniciAdi);
@@ -212,6 +241,29 @@ namespace TasitMalzemeTalep
                         ekle.ExecuteNonQuery();
                     }
                 }
+            }
+        }
+
+        private static void MalzemeYoksaEkle(SQLiteConnection baglanti, string ad, int stok, string birim)
+        {
+            using (var ekle = new SQLiteCommand("INSERT OR IGNORE INTO Malzemeler (MalzemeAdi, StokMiktari, Birim) VALUES (@ad, @stok, @birim)", baglanti))
+            {
+                ekle.Parameters.AddWithValue("@ad", ad);
+                ekle.Parameters.AddWithValue("@stok", stok);
+                ekle.Parameters.AddWithValue("@birim", birim);
+                ekle.ExecuteNonQuery();
+            }
+        }
+
+        private static void AracYoksaEkle(SQLiteConnection baglanti, string plaka, string tur, string model, string durum)
+        {
+            using (var ekle = new SQLiteCommand("INSERT OR IGNORE INTO Araclar (Plaka, AracTuru, Model, Durum) VALUES (@p, @t, @m, @d)", baglanti))
+            {
+                ekle.Parameters.AddWithValue("@p", plaka);
+                ekle.Parameters.AddWithValue("@t", tur);
+                ekle.Parameters.AddWithValue("@m", model);
+                ekle.Parameters.AddWithValue("@d", durum);
+                ekle.ExecuteNonQuery();
             }
         }
     }

@@ -7,10 +7,10 @@ namespace TasitMalzemeTalep
 {
     public partial class Form4 : Form
     {
-        private string baglantiCumlesi = "Data Source=TalepSistemi.db;Version=3;";
         private TextBox txtTalepNo, txtTalepTarihi, txtPersonelBilgi, txtBirimBilgi;
         private ComboBox cmbTasitTuru;
         private DateTimePicker dtpKullanimTarihi, dtpBaslangicSaati, dtpBitisSaati;
+        private Label lblMusaitAracDurumu;
 
         public Form4()
         {
@@ -30,7 +30,7 @@ namespace TasitMalzemeTalep
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
             grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));
             grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));
-            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 78F));
             grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));
             grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 58F));
@@ -52,24 +52,35 @@ namespace TasitMalzemeTalep
             txtBirimBilgi = new TextBox() { Text = aktifBirim, ReadOnly = true, BackColor = Color.FromArgb(241, 245, 249), Dock = DockStyle.Fill };
             grid.Controls.Add(AlanKapsayici("Birimi:", txtBirimBilgi, new Padding(15, 0, 0, 0)), 1, 1);
 
-            // SATIR 3: Taşıt Türü & Görev Tarihi + Başlangıç/Bitiş Saati
+            // SATIR 3: Dinamik Taşıt Türü + Canlı Müsaitlik & Tarih/Saat
+            Panel pnlTasit = new Panel() { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 15, 0) };
+            Label lblTasit = new Label() { Text = "Taşıt Türü:", Dock = DockStyle.Top, Height = 24, Font = new Font("Segoe UI", 9.5F, FontStyle.Bold), ForeColor = Color.FromArgb(30, 41, 59) };
+            lblMusaitAracDurumu = new Label() { Text = "Müsaitlik için taşıt türü ve saat seçiniz", Dock = DockStyle.Bottom, Height = 20, Font = new Font("Segoe UI", 9F, FontStyle.Bold), ForeColor = Color.FromArgb(100, 116, 139) };
+
             cmbTasitTuru = new ComboBox() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
-            cmbTasitTuru.Items.AddRange(new string[] { "Binek Araç", "Pick-up / Arazi Aracı", "Minibüs / Servis", "Kamyonet / Panelvan" });
-            cmbTasitTuru.SelectedIndex = -1;
-            grid.Controls.Add(AlanKapsayici("Taşıt Türü:", cmbTasitTuru, new Padding(0, 0, 15, 0)), 0, 2);
+            cmbTasitTuru.SelectedIndexChanged += (s, e) => MusaitlikDurumunuGuncelle();
+
+            pnlTasit.Controls.Add(cmbTasitTuru);
+            pnlTasit.Controls.Add(lblTasit);
+            pnlTasit.Controls.Add(lblMusaitAracDurumu);
+            cmbTasitTuru.BringToFront();
+            grid.Controls.Add(pnlTasit, 0, 2);
 
             TableLayoutPanel tarihSaatGrid = new TableLayoutPanel() { Dock = DockStyle.Fill, Margin = new Padding(15, 0, 0, 0), ColumnCount = 3, RowCount = 1 };
             tarihSaatGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 44F));
             tarihSaatGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28F));
             tarihSaatGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28F));
 
-            dtpKullanimTarihi = new DateTimePicker() { Format = DateTimePickerFormat.Custom, CustomFormat = "yyyy-MM-dd", Dock = DockStyle.Fill };
+            dtpKullanimTarihi = new DateTimePicker() { Format = DateTimePickerFormat.Custom, CustomFormat = "yyyy-MM-dd", MinDate = DateTime.Today, Dock = DockStyle.Fill };
+            dtpKullanimTarihi.ValueChanged += (s, e) => MusaitlikDurumunuGuncelle();
             tarihSaatGrid.Controls.Add(AlanKapsayici("Görev Tarihi:", dtpKullanimTarihi, new Padding(0, 0, 6, 0)), 0, 0);
 
             dtpBaslangicSaati = new DateTimePicker() { Format = DateTimePickerFormat.Custom, CustomFormat = "HH:mm", ShowUpDown = true, Value = DateTime.Now, Dock = DockStyle.Fill };
+            dtpBaslangicSaati.ValueChanged += (s, e) => MusaitlikDurumunuGuncelle();
             tarihSaatGrid.Controls.Add(AlanKapsayici("Başlangıç Saati:", dtpBaslangicSaati, new Padding(4, 0, 4, 0)), 1, 0);
 
             dtpBitisSaati = new DateTimePicker() { Format = DateTimePickerFormat.Custom, CustomFormat = "HH:mm", ShowUpDown = true, Value = DateTime.Now.AddHours(2), Dock = DockStyle.Fill };
+            dtpBitisSaati.ValueChanged += (s, e) => MusaitlikDurumunuGuncelle();
             tarihSaatGrid.Controls.Add(AlanKapsayici("Dönüş (Bitiş) Saati:", dtpBitisSaati, new Padding(6, 0, 0, 0)), 2, 0);
 
             grid.Controls.Add(tarihSaatGrid, 1, 2);
@@ -112,6 +123,102 @@ namespace TasitMalzemeTalep
             TemaYardimcisi.IcSayfaTasarimiUygula(this, "TAŞIT TALEP FORMU — Kurum İçi Görev Aracı Talep Sistemi");
             StilleriAltKontrollereUygula(grid);
             btnTemizle.BackColor = Color.FromArgb(108, 117, 125);
+
+            VeritabaniYardimcisi.SuresiDolanAraclariMusaitYap();
+            TasitTurleriniDinamikYukle();
+        }
+
+        private void TasitTurleriniDinamikYukle()
+        {
+            cmbTasitTuru.Items.Clear();
+            using (var baglanti = VeritabaniYardimcisi.YeniBaglantiAc())
+            {
+                try
+                {
+                    using (var cmd = new SQLiteCommand("SELECT DISTINCT AracTuru FROM Araclar ORDER BY AracTuru ASC", baglanti))
+                    using (var rdr = cmd.ExecuteReader())
+                    {
+                        while (rdr.Read())
+                            cmbTasitTuru.Items.Add(rdr["AracTuru"].ToString());
+                    }
+                }
+                catch { }
+            }
+        }
+
+        private int UygunAracSayisiniHesapla(SQLiteConnection baglanti, string secilenTur, string tarihStr, TimeSpan basSaat, TimeSpan bitSaat)
+        {
+            // 1. Filodaki bakımda olmayan toplam araç sayısı
+            int toplamAktifArac = 0;
+            using (var cmd = new SQLiteCommand("SELECT COUNT(*) FROM Araclar WHERE AracTuru = @tur AND Durum != 'Bakımda'", baglanti))
+            {
+                cmd.Parameters.AddWithValue("@tur", secilenTur);
+                toplamAktifArac = Convert.ToInt32(cmd.ExecuteScalar());
+            }
+
+            if (toplamAktifArac == 0) return 0;
+
+            // 2. Aynı tarihte ve çakışan saat aralığında onaylanmış/bekleyen talepleri say
+            int cakisanTalep = 0;
+            using (var cmd = new SQLiteCommand("SELECT KullanimTarihi FROM TasitTalepleri WHERE TasitTuru = @tur AND Durum IN ('Onaylandı', 'Beklemede') AND KullanimTarihi LIKE @tarihPrefix", baglanti))
+            {
+                cmd.Parameters.AddWithValue("@tur", secilenTur);
+                cmd.Parameters.AddWithValue("@tarihPrefix", tarihStr + "%");
+                using (var rdr = cmd.ExecuteReader())
+                {
+                    while (rdr.Read())
+                    {
+                        // Format: "2026-12-16 (14:00 - 16:00)"
+                        string kayit = rdr["KullanimTarihi"].ToString();
+                        int p1 = kayit.IndexOf('(');
+                        int p2 = kayit.IndexOf(')');
+                        if (p1 != -1 && p2 > p1)
+                        {
+                            string[] saatler = kayit.Substring(p1 + 1, p2 - p1 - 1).Split('-');
+                            if (saatler.Length == 2 &&
+                                TimeSpan.TryParse(saatler[0].Trim(), out TimeSpan mevcutBas) &&
+                                TimeSpan.TryParse(saatler[1].Trim(), out TimeSpan mevcutBit))
+                            {
+                                // Saat aralığı kesişimi kontrolü
+                                if (basSaat < mevcutBit && bitSaat > mevcutBas)
+                                    cakisanTalep++;
+                            }
+                        }
+                    }
+                }
+            }
+
+            return Math.Max(0, toplamAktifArac - cakisanTalep);
+        }
+
+        private void MusaitlikDurumunuGuncelle()
+        {
+            if (cmbTasitTuru.SelectedIndex == -1) return;
+
+            using (var baglanti = VeritabaniYardimcisi.YeniBaglantiAc())
+            {
+                try
+                {
+                    int uygun = UygunAracSayisiniHesapla(
+                        baglanti,
+                        cmbTasitTuru.Text,
+                        dtpKullanimTarihi.Value.ToString("yyyy-MM-dd"),
+                        dtpBaslangicSaati.Value.TimeOfDay,
+                        dtpBitisSaati.Value.TimeOfDay);
+
+                    if (uygun > 0)
+                    {
+                        lblMusaitAracDurumu.Text = $"🚗 Seçilen saat aralığında {uygun} adet '{cmbTasitTuru.Text}' müsait";
+                        lblMusaitAracDurumu.ForeColor = Color.FromArgb(22, 163, 74);
+                    }
+                    else
+                    {
+                        lblMusaitAracDurumu.Text = $"⛔ Seçilen saat aralığında müsait '{cmbTasitTuru.Text}' yok!";
+                        lblMusaitAracDurumu.ForeColor = Color.FromArgb(220, 38, 38);
+                    }
+                }
+                catch { }
+            }
         }
 
         private Panel AlanKapsayici(string etiketMetni, Control kontrol, Padding kenarBosluk)
@@ -153,6 +260,8 @@ namespace TasitMalzemeTalep
             txtGidilecekYer.Clear();
             txtYolcuSayisi.Clear();
             txtGidisAmaci.Clear();
+            lblMusaitAracDurumu.Text = "Müsaitlik için taşıt türü ve saat seçiniz";
+            lblMusaitAracDurumu.ForeColor = Color.FromArgb(100, 116, 139);
         }
 
         private void btnTasitTalepOlustur_Click(object sender, EventArgs e)
@@ -181,20 +290,15 @@ namespace TasitMalzemeTalep
             string saatAraligi = $"{dtpBaslangicSaati.Value:HH:mm} - {dtpBitisSaati.Value:HH:mm}";
             string bitisTamZaman = $"{tarihStr} {dtpBitisSaati.Value:HH:mm}";
 
-            using (var baglanti = new SQLiteConnection(baglantiCumlesi))
+            using (var baglanti = VeritabaniYardimcisi.YeniBaglantiAc())
             {
                 try
                 {
-                    baglanti.Open();
-
-                    using (var kontrolCmd = new SQLiteCommand("SELECT COUNT(*) FROM Araclar WHERE AracTuru = @tur AND Durum = 'Müsait'", baglanti))
+                    int uygunArac = UygunAracSayisiniHesapla(baglanti, secilenTur, tarihStr, dtpBaslangicSaati.Value.TimeOfDay, dtpBitisSaati.Value.TimeOfDay);
+                    if (uygunArac <= 0)
                     {
-                        kontrolCmd.Parameters.AddWithValue("@tur", secilenTur);
-                        if ((long)kontrolCmd.ExecuteScalar() == 0)
-                        {
-                            MessageBox.Show($"Şu anda '{secilenTur}' kategorisinde müsait araç bulunmamaktadır!", "Müsait Araç Yok", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                            return;
-                        }
+                        MessageBox.Show($"'{secilenTur}' kategorisinde {tarihStr} ({saatAraligi}) saat aralığında müsait araç bulunmamaktadır! Lütfen farklı bir saat veya araç türü seçiniz.", "Tarih / Saat Çakışması", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
                     }
 
                     string sql = @"INSERT INTO TasitTalepleri 
