@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Data.SQLite;
 using System.Drawing;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
 namespace TasitMalzemeTalep
@@ -85,13 +86,17 @@ namespace TasitMalzemeTalep
 
             grid.Controls.Add(tarihSaatGrid, 1, 2);
 
-            // SATIR 4: Gidilecek Yer & Yolcu Sayısı
+            // SATIR 4: Gidilecek Yer (Sadece yazı/metin, sayı yasak) & Yolcu Sayısı (Sadece rakam)
             txtGidilecekYer.Dock = DockStyle.Fill;
             txtGidilecekYer.Clear();
+            txtGidilecekYer.KeyPress += txtGidilecekYer_KeyPress;
+            txtGidilecekYer.TextChanged += txtGidilecekYer_TextChanged;
             grid.Controls.Add(AlanKapsayici("Gidilecek Yer / Güzergah:", txtGidilecekYer, new Padding(0, 0, 15, 0)), 0, 3);
 
             txtYolcuSayisi.Dock = DockStyle.Fill;
             txtYolcuSayisi.Clear();
+            txtYolcuSayisi.KeyPress += txtYolcuSayisi_KeyPress;
+            txtYolcuSayisi.TextChanged += txtYolcuSayisi_TextChanged;
             grid.Controls.Add(AlanKapsayici("Yolcu Sayısı:", txtYolcuSayisi, new Padding(15, 0, 0, 0)), 1, 3);
 
             // SATIR 5: Görev Amacı / Açıklama
@@ -128,6 +133,48 @@ namespace TasitMalzemeTalep
             TasitTurleriniDinamikYukle();
         }
 
+        // Gidilecek Yer / Güzergah: Rakam girilmesini engeller
+        private void txtGidilecekYer_KeyPress(object sender, KeyPressEventArgs e)
+        {
+            if (!char.IsControl(e.KeyChar) && char.IsDigit(e.KeyChar))
+            {
+                e.Handled = true;
+            }
+        }
+
+        // Gidilecek Yer / Güzergah: Yapıştırılan metindeki rakamları temizler
+        private void txtGidilecekYer_TextChanged(object sender, EventArgs e)
+        {
+            string temiz = Regex.Replace(txtGidilecekYer.Text, @"\d", "");
+            if (txtGidilecekYer.Text != temiz)
+            {
+                int pos = txtGidilecekYer.SelectionStart;
+                txtGidilecekYer.Text = temiz;
+                txtGidilecekYer.SelectionStart = Math.Max(0, Math.Min(pos, txtGidilecekYer.Text.Length));
+            }
+        }
+
+        // Yolcu Sayısı: Sadece rakam girilmesine izin verir
+        private void txtYolcuSayisi_KeyPress(object sender, KeyPressEventArgs e)
+        {
+            if (!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar))
+            {
+                e.Handled = true;
+            }
+        }
+
+        // Yolcu Sayısı: Yapıştırılan metindeki harf ve sembolleri temizler
+        private void txtYolcuSayisi_TextChanged(object sender, EventArgs e)
+        {
+            string temiz = Regex.Replace(txtYolcuSayisi.Text, @"[^\d]", "");
+            if (txtYolcuSayisi.Text != temiz)
+            {
+                int pos = txtYolcuSayisi.SelectionStart;
+                txtYolcuSayisi.Text = temiz;
+                txtYolcuSayisi.SelectionStart = Math.Max(0, Math.Min(pos, txtYolcuSayisi.Text.Length));
+            }
+        }
+
         private void TasitTurleriniDinamikYukle()
         {
             cmbTasitTuru.Items.Clear();
@@ -148,7 +195,6 @@ namespace TasitMalzemeTalep
 
         private int UygunAracSayisiniHesapla(SQLiteConnection baglanti, string secilenTur, string tarihStr, TimeSpan basSaat, TimeSpan bitSaat)
         {
-            // 1. Filodaki bakımda olmayan toplam araç sayısı
             int toplamAktifArac = 0;
             using (var cmd = new SQLiteCommand("SELECT COUNT(*) FROM Araclar WHERE AracTuru = @tur AND Durum != 'Bakımda'", baglanti))
             {
@@ -158,7 +204,6 @@ namespace TasitMalzemeTalep
 
             if (toplamAktifArac == 0) return 0;
 
-            // 2. Aynı tarihte ve çakışan saat aralığında onaylanmış/bekleyen talepleri say
             int cakisanTalep = 0;
             using (var cmd = new SQLiteCommand("SELECT KullanimTarihi FROM TasitTalepleri WHERE TasitTuru = @tur AND Durum IN ('Onaylandı', 'Beklemede') AND KullanimTarihi LIKE @tarihPrefix", baglanti))
             {
@@ -168,7 +213,6 @@ namespace TasitMalzemeTalep
                 {
                     while (rdr.Read())
                     {
-                        // Format: "2026-12-16 (14:00 - 16:00)"
                         string kayit = rdr["KullanimTarihi"].ToString();
                         int p1 = kayit.IndexOf('(');
                         int p2 = kayit.IndexOf(')');
@@ -179,7 +223,6 @@ namespace TasitMalzemeTalep
                                 TimeSpan.TryParse(saatler[0].Trim(), out TimeSpan mevcutBas) &&
                                 TimeSpan.TryParse(saatler[1].Trim(), out TimeSpan mevcutBit))
                             {
-                                // Saat aralığı kesişimi kontrolü
                                 if (basSaat < mevcutBit && bitSaat > mevcutBas)
                                     cakisanTalep++;
                             }

@@ -3,12 +3,16 @@
   "WorkspaceRootPath": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|c:\\users\\hp\\desktop\\belgeler\\github\\tasitvemalzemetalep\\tasitmalzemetalep\\tasitmalzemetalep\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|solutionrelative:tasitmalzemetalep\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|c:\\users\\hp\\desktop\\belgeler\\github\\tasitvemalzemetalep\\tasitmalzemetalep\\tasitmalzemetalep\\form2.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|solutionrelative:tasitmalzemetalep\\form2.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|c:\\users\\hp\\desktop\\belgeler\\github\\tasitvemalzemetalep\\tasitmalzemetalep\\tasitmalzemetalep\\veritabaniyardimcisi.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|solutionrelative:tasitmalzemetalep\\veritabaniyardimcisi.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|c:\\users\\hp\\desktop\\belgeler\\github\\tasitvemalzemetalep\\tasitmalzemetalep\\tasitmalzemetalep\\form4.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|solutionrelative:tasitmalzemetalep\\form4.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|c:\\users\\hp\\desktop\\belgeler\\github\\tasitvemalzemetalep\\tasitmalzemetalep\\tasitmalzemetalep\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|solutionrelative:tasitmalzemetalep\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|c:\\users\\hp\\desktop\\belgeler\\github\\tasitvemalzemetalep\\tasitmalzemetalep\\tasitmalzemetalep\\form3.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -19,20 +23,20 @@
       "RelativeMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|solutionrelative:tasitmalzemetalep\\form5.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|c:\\users\\hp\\desktop\\belgeler\\github\\tasitvemalzemetalep\\tasitmalzemetalep\\tasitmalzemetalep\\form4.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|solutionrelative:tasitmalzemetalep\\form4.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\tasitmalzemetalep\\form5.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
+      "RelativeMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|solutionrelative:tasitmalzemetalep\\form5.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
     },
     {
       "AbsoluteMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|c:\\users\\hp\\desktop\\belgeler\\github\\tasitvemalzemetalep\\tasitmalzemetalep\\tasitmalzemetalep\\temayardimcisi.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|solutionrelative:tasitmalzemetalep\\temayardimcisi.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|c:\\users\\hp\\desktop\\belgeler\\github\\tasitvemalzemetalep\\tasitmalzemetalep\\tasitmalzemetalep\\form2.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|solutionrelative:tasitmalzemetalep\\form2.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|c:\\users\\hp\\desktop\\belgeler\\github\\tasitvemalzemetalep\\tasitmalzemetalep\\tasitmalzemetalep\\veritabaniyardimcisi.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|solutionrelative:tasitmalzemetalep\\veritabaniyardimcisi.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\tasitmalzemetalep\\form5.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
-      "RelativeMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|solutionrelative:tasitmalzemetalep\\form5.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
+      "AbsoluteMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|c:\\users\\hp\\desktop\\belgeler\\github\\tasitvemalzemetalep\\tasitmalzemetalep\\tasitmalzemetalep\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|solutionrelative:tasitmalzemetalep\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\tasitmalzemetalep\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
@@ -41,10 +45,6 @@
     {
       "AbsoluteMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\tasitmalzemetalep\\form4.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
       "RelativeMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|solutionrelative:tasitmalzemetalep\\form4.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|c:\\users\\hp\\desktop\\belgeler\\github\\tasitvemalzemetalep\\tasitmalzemetalep\\tasitmalzemetalep\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|solutionrelative:tasitmalzemetalep\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{90709943-370F-12D5-786E-6F22A7E28512}|TasitMalzemeTalep\\TasitMalzemeTalep.csproj|C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\tasitmalzemetalep\\form3.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
@@ -70,11 +70,11 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 10,
+          "SelectedChildIndex": 1,
           "Children": [
             {
               "$type": "Document",
-              "DocumentIndex": 10,
+              "DocumentIndex": 8,
               "Title": "Program.cs",
               "DocumentMoniker": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\Program.cs",
               "RelativeDocumentMoniker": "TasitMalzemeTalep\\Program.cs",
@@ -88,13 +88,13 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 6,
+              "DocumentIndex": 0,
               "Title": "Form2.cs",
               "DocumentMoniker": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\Form2.cs",
               "RelativeDocumentMoniker": "TasitMalzemeTalep\\Form2.cs",
               "ToolTip": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\Form2.cs",
               "RelativeToolTip": "TasitMalzemeTalep\\Form2.cs",
-              "ViewState": "AgIAADEDAAAAAAAAAAAqwFUDAAABAAAAAAAAAA==",
+              "ViewState": "AgIAABoFAAAAAAAAAAAuwDAFAAAOAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-03T17:48:38.311Z",
               "IsPinned": true,
@@ -107,7 +107,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 7,
               "Title": "VeritabaniYardimcisi.cs",
               "DocumentMoniker": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\VeritabaniYardimcisi.cs",
               "RelativeDocumentMoniker": "TasitMalzemeTalep\\VeritabaniYardimcisi.cs",
@@ -116,25 +116,24 @@
               "ViewState": "AgIAAPgAAAAAAAAAAAAqwA0BAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-03T12:27:26.887Z",
-              "EditorCaption": "",
               "OwnerCaption": "%2"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 5,
+              "DocumentIndex": 6,
               "Title": "TemaYardimcisi.cs",
               "DocumentMoniker": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\TemaYardimcisi.cs",
               "RelativeDocumentMoniker": "TasitMalzemeTalep\\TemaYardimcisi.cs",
               "ToolTip": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\TemaYardimcisi.cs",
               "RelativeToolTip": "TasitMalzemeTalep\\TemaYardimcisi.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAIwAAAABAAAAAAAAAA==",
+              "ViewState": "AgIAAHYAAAAAAAAAAAAuwIwAAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-27T12:05:45.119Z",
               "OwnerCaption": "%2"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 7,
+              "DocumentIndex": 5,
               "Title": "Form5.cs [Tasar\u0131m]",
               "DocumentMoniker": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\Form5.cs",
               "RelativeDocumentMoniker": "TasitMalzemeTalep\\Form5.cs",
@@ -146,13 +145,13 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 4,
+              "DocumentIndex": 1,
               "Title": "Form4.cs",
               "DocumentMoniker": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\Form4.cs",
               "RelativeDocumentMoniker": "TasitMalzemeTalep\\Form4.cs",
               "ToolTip": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\Form4.cs",
               "RelativeToolTip": "TasitMalzemeTalep\\Form4.cs",
-              "ViewState": "AgIAACkBAAAAAAAAAAAqwE0BAAABAAAAAAAAAA==",
+              "ViewState": "AgIAAEQBAAAAAAAAAAAuwHgBAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-03T17:46:07.824Z",
               "EditorCaption": "",
@@ -160,39 +159,38 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
+              "DocumentIndex": 4,
               "Title": "Form5.cs",
               "DocumentMoniker": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\Form5.cs",
               "RelativeDocumentMoniker": "TasitMalzemeTalep\\Form5.cs",
               "ToolTip": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\Form5.cs",
               "RelativeToolTip": "TasitMalzemeTalep\\Form5.cs",
-              "ViewState": "AgIAAJQCAAAAAAAAAAAqwLgCAAABAAAAAAAAAA==",
+              "ViewState": "AgIAAKkCAAAAAAAAAADwv7gCAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-27T11:35:12.161Z",
               "OwnerCaption": "%2"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 8,
-              "Title": "Form1.cs [Tasar\u0131m]",
+              "DocumentIndex": 9,
+              "Title": "Form1.cs [Design]",
               "DocumentMoniker": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\Form1.cs",
               "RelativeDocumentMoniker": "TasitMalzemeTalep\\Form1.cs",
-              "ToolTip": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\Form1.cs [Tasar\u0131m]",
-              "RelativeToolTip": "TasitMalzemeTalep\\Form1.cs [Tasar\u0131m]",
+              "ToolTip": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\Form1.cs [Design]",
+              "RelativeToolTip": "TasitMalzemeTalep\\Form1.cs [Design]",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-03T15:46:10.72Z",
-              "EditorCaption": " [Tasar\u0131m]",
               "OwnerCaption": "%2"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 3,
               "Title": "Form3.cs",
               "DocumentMoniker": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\Form3.cs",
               "RelativeDocumentMoniker": "TasitMalzemeTalep\\Form3.cs",
               "ToolTip": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\Form3.cs",
               "RelativeToolTip": "TasitMalzemeTalep\\Form3.cs",
-              "ViewState": "AgIAACgBAAAAAAAAAAAUwKUBAAABAAAAAAAAAA==",
+              "ViewState": "AgIAAI8BAAAAAAAAAAAuwKUBAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-03T17:19:13.394Z",
               "EditorCaption": "",
@@ -200,21 +198,20 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 2,
               "Title": "Form1.cs",
               "DocumentMoniker": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\Form1.cs",
               "RelativeDocumentMoniker": "TasitMalzemeTalep\\Form1.cs",
               "ToolTip": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\Form1.cs",
               "RelativeToolTip": "TasitMalzemeTalep\\Form1.cs",
-              "ViewState": "AgIAAHMAAAAAAAAAAAAuwIkAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAHgAAAAAAAAAAAAqwI0AAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-03T15:51:46.657Z",
-              "EditorCaption": "",
               "OwnerCaption": "%2"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 9,
+              "DocumentIndex": 10,
               "Title": "Form4.cs [Tasar\u0131m]",
               "DocumentMoniker": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\Form4.cs",
               "RelativeDocumentMoniker": "TasitMalzemeTalep\\Form4.cs",
@@ -256,7 +253,6 @@
               "ViewState": "AgIAAFYAAAAAAAAAAAAgwGoAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-03T15:30:02.617Z",
-              "EditorCaption": "",
               "OwnerCaption": "%2"
             },
             {
