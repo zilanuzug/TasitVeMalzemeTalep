@@ -5,6 +5,7 @@ using System.Data.SQLite;
 using System.Drawing;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
 namespace TasitMalzemeTalep
@@ -17,15 +18,6 @@ namespace TasitMalzemeTalep
         private Label lblSayfaBaslik;
         private Button aktifMenuButonu;
         private bool bildirimKontrolEdiliyor = false;
-
-        private readonly string[] guvenlikSorulari = new string[]
-        {
-            "En sevdiğiniz meyve nedir?",
-            "İlk evcil hayvanınızın adı nedir?",
-            "Doğduğunuz şehir neresidir?",
-            "En sevdiğiniz renk nedir?",
-            "İlkokul öğretmeninizin adı nedir?"
-        };
 
         public Form2()
         {
@@ -119,6 +111,7 @@ namespace TasitMalzemeTalep
 
                 if (okunanIdler.Count > 0)
                 {
+                    // Kontrol Paneli açıksa tabloyu anında yenile
                     if (lblSayfaBaslik.Text.StartsWith("Kontrol Paneli"))
                         OzetSayfasiniGoster();
 
@@ -215,9 +208,14 @@ namespace TasitMalzemeTalep
                 btnBirimler.Click += (s, e) => { ButonAktifYap(btnBirimler); BirimYonetimiGoster(); };
                 y += 46;
 
-                Button btnStokArac = MenuButonuOlustur("🛠   Stok & Araç Yönetimi", y);
-                btnStokArac.Click += (s, e) => { ButonAktifYap(btnStokArac); StokVeAracYonetimiGoster(); };
+                Button btnStok = MenuButonuOlustur("📦   Malzeme Stok Yönetimi", y);
+                btnStok.Click += (s, e) => { ButonAktifYap(btnStok); StokYonetimiGoster(); };
                 y += 46;
+
+                Button btnArac = MenuButonuOlustur("🚘   Araç Envanteri", y);
+                btnArac.Click += (s, e) => { ButonAktifYap(btnArac); AracEnvanteriGoster(); };
+                y += 46;
+                
 
                 Button btnDuyuruRapor = MenuButonuOlustur("📢   Duyuru, Rapor & Log", y);
                 btnDuyuruRapor.Click += (s, e) => { ButonAktifYap(btnDuyuruRapor); DuyuruVeRaporGoster(); };
@@ -325,12 +323,11 @@ namespace TasitMalzemeTalep
 
             string rol = VeritabaniYardimcisi.AktifRol;
             string filtreKosul = rol == "BirimSorumlusu" ? $" WHERE Birim = '{VeritabaniYardimcisi.AktifBirim.Replace("'", "''")}'" :
-                                 rol == "Admin" ? " WHERE Durum IN ('Yönetici Onayı Bekliyor', 'Onaylandı', 'Reddedildi')" :
-                                 $" WHERE KullaniciAdi = '{VeritabaniYardimcisi.AktifKullaniciAdi.Replace("'", "''")}'";
+                                 rol != "Admin" ? $" WHERE KullaniciAdi = '{VeritabaniYardimcisi.AktifKullaniciAdi.Replace("'", "''")}'" : "";
 
-            string bekleyenKosul = rol == "BirimSorumlusu" ? $" WHERE Birim = '{VeritabaniYardimcisi.AktifBirim.Replace("'", "''")}' AND Durum='Birim Onayı Bekliyor'" :
-                                   rol == "Admin" ? " WHERE Durum='Yönetici Onayı Bekliyor'" :
-                                   $" WHERE KullaniciAdi = '{VeritabaniYardimcisi.AktifKullaniciAdi.Replace("'", "''")}' AND Durum IN ('Birim Onayı Bekliyor', 'Yönetici Onayı Bekliyor')";
+            string bekleyenKosul = string.IsNullOrEmpty(filtreKosul)
+                ? " WHERE Durum='Beklemede'"
+                : filtreKosul + " AND Durum='Beklemede'";
 
             int malzemeSayi = SayiGetir("SELECT COUNT(*) FROM MalzemeTalepleri" + filtreKosul);
             int tasitSayi = SayiGetir("SELECT COUNT(*) FROM TasitTalepleri" + filtreKosul);
@@ -345,6 +342,7 @@ namespace TasitMalzemeTalep
 
             int yKonum = 180;
 
+            // YÖNETİCİ HARİÇ HERKES İÇİN: TALEPLERİME GELEN ONAY / RED SONUÇLARI KARTI
             if (rol != "Admin")
             {
                 Panel sonucKart = new Panel()
@@ -383,6 +381,7 @@ namespace TasitMalzemeTalep
                 yKonum += 235;
             }
 
+            // KURUM İÇİ DUYURULAR VE KRİTİK STOK UYARILARI
             Panel duyuruKart = new Panel()
             {
                 Location = new Point(40, yKonum),
@@ -419,125 +418,319 @@ namespace TasitMalzemeTalep
             pnlIcerik.Controls.Add(duyuruKart);
         }
 
-        // PROFİLİM SAYFASI (GÜVENLİK SORUSU VE CEVABI GÜNCELLEME EKLENDİ)
         private void ProfilSayfasiniGoster()
         {
-            lblSayfaBaslik.Text = "Kullanıcı Profil Bilgileri ve Güvenlik Ayarları";
+            lblSayfaBaslik.Text = "Kullanıcı Profil Bilgileri";
             pnlIcerik.Controls.Clear();
 
-            Panel kart = new Panel() { Location = new Point(40, 35), Size = new Size(560, 440), BackColor = Color.White, Padding = new Padding(30) };
+            string adSoyad = string.IsNullOrEmpty(VeritabaniYardimcisi.AktifAdSoyad) ? "Zilan Uzuğ" : VeritabaniYardimcisi.AktifAdSoyad;
+            string kullaniciAdi = string.IsNullOrEmpty(VeritabaniYardimcisi.AktifKullaniciAdi) ? "-" : VeritabaniYardimcisi.AktifKullaniciAdi;
+            string birim = string.IsNullOrEmpty(VeritabaniYardimcisi.AktifBirim) ? "-" : VeritabaniYardimcisi.AktifBirim;
+            string rol = string.IsNullOrEmpty(VeritabaniYardimcisi.AktifRol) ? "-" : VeritabaniYardimcisi.AktifRol;
 
-            Label lblBilgi = new Label()
+            // Baş harf rozeti için initials
+            string[] parcalar = adSoyad.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            string basHarfler = parcalar.Length >= 2
+                ? $"{char.ToUpper(parcalar[0][0])}{char.ToUpper(parcalar[parcalar.Length - 1][0])}"
+                : (adSoyad.Length > 0 ? char.ToUpper(adSoyad[0]).ToString() : "U");
+
+            int kartGenislik = Math.Max(720, pnlIcerik.ClientSize.Width - 64);
+
+            // Ana Profil Kartı (Genişliği pencereye göre esner)
+            Panel anaKart = new Panel()
             {
-                Text = $"Ad Soyad:  {VeritabaniYardimcisi.AktifAdSoyad}\n\n" +
-                       $"Kullanıcı Adı:  {VeritabaniYardimcisi.AktifKullaniciAdi}\n\n" +
-                       $"Bağlı Olduğu Birim:  {VeritabaniYardimcisi.AktifBirim}\n\n" +
-                       $"Sistem Yetki Rolü:  {VeritabaniYardimcisi.AktifRol}",
-                Font = new Font("Segoe UI", 11.5F, FontStyle.Bold),
-                ForeColor = TemaYardimcisi.KoyuYazi,
-                Location = new Point(30, 25),
-                Size = new Size(500, 165)
+                Location = new Point(32, 28),
+                Size = new Size(kartGenislik, 430),
+                BackColor = Color.White,
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             };
 
-            Label lblCizgi = new Label() { Text = "──────────────────────────────────────────────────", ForeColor = Color.FromArgb(226, 232, 240), Location = new Point(30, 195), AutoSize = true };
-
-            Label lblGuvenlikBaslik = new Label()
+            // Üst Kurumsal Bant
+            Panel ustBant = new Panel()
             {
-                Text = "🔐 Şifre Sıfırlama Güvenlik Sorusu",
-                Font = new Font("Segoe UI", 11F, FontStyle.Bold),
-                ForeColor = TemaYardimcisi.TmtysMavi,
-                Location = new Point(30, 222),
-                AutoSize = true
+                Dock = DockStyle.Top,
+                Height = 112,
+                BackColor = TemaYardimcisi.KoyuLacivert,
+                Padding = new Padding(28, 18, 28, 18)
             };
 
-            Label lblSoruSec = new Label() { Text = "Güvenlik Sorunuz:", Location = new Point(30, 256), AutoSize = true, Font = new Font("Segoe UI", 9.5F, FontStyle.Bold) };
-            ComboBox cmbSoru = new ComboBox() { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(30, 278), Size = new Size(495, 30), Font = new Font("Segoe UI", 10F) };
-            cmbSoru.Items.AddRange(guvenlikSorulari);
-
-            Label lblCevap = new Label() { Text = "Cevabınız:", Location = new Point(30, 316), AutoSize = true, Font = new Font("Segoe UI", 9.5F, FontStyle.Bold) };
-            TextBox txtCevap = new TextBox() { Location = new Point(30, 338), Size = new Size(495, 30), Font = new Font("Segoe UI", 10F) };
-
-            // Mevcut soruyu ve cevabı veritabanından getir
-            try
+            Label lblAvatar = new Label()
             {
-                using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
-                using (var cmd = new SQLiteCommand("SELECT GuvenlikSorusu, GuvenlikCevabi FROM Kullanicilar WHERE KullaniciAdi = @k", bag))
-                {
-                    cmd.Parameters.AddWithValue("@k", VeritabaniYardimcisi.AktifKullaniciAdi);
-                    using (var rdr = cmd.ExecuteReader())
-                    {
-                        if (rdr.Read())
-                        {
-                            string mevcutSoru = rdr["GuvenlikSorusu"]?.ToString() ?? "";
-                            int idx = cmbSoru.Items.IndexOf(mevcutSoru);
-                            cmbSoru.SelectedIndex = idx >= 0 ? idx : 0;
-                            txtCevap.Text = rdr["GuvenlikCevabi"]?.ToString() ?? "";
-                        }
-                        else
-                        {
-                            cmbSoru.SelectedIndex = 0;
-                        }
-                    }
-                }
-            }
-            catch { cmbSoru.SelectedIndex = 0; }
-
-            Button btnKaydet = AksiyonButonu("💾 Güvenlik Sorusu ve Cevabı Kaydet", Color.FromArgb(22, 163, 74), 30, 382, 495);
-            btnKaydet.Click += (s, e) =>
-            {
-                if (string.IsNullOrWhiteSpace(txtCevap.Text))
-                {
-                    MessageBox.Show("Lütfen güvenlik sorusu için bir cevap giriniz!", "Eksik Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
-                using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
-                using (var cmd = new SQLiteCommand("UPDATE Kullanicilar SET GuvenlikSorusu = @s, GuvenlikCevabi = @c WHERE KullaniciAdi = @k", bag))
-                {
-                    cmd.Parameters.AddWithValue("@s", cmbSoru.Text);
-                    cmd.Parameters.AddWithValue("@c", txtCevap.Text.Trim());
-                    cmd.Parameters.AddWithValue("@k", VeritabaniYardimcisi.AktifKullaniciAdi);
-                    cmd.ExecuteNonQuery();
-                }
-                VeritabaniYardimcisi.LogKaydet("Profil üzerinden güvenlik sorusu ve cevabı güncellendi.");
-                MessageBox.Show("Güvenlik sorunuz ve cevabınız başarıyla güncellendi!", "Başarılı", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Text = basHarfler,
+                Size = new Size(72, 72),
+                Location = new Point(28, 20),
+                BackColor = TemaYardimcisi.TmtysMavi,
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 20F, FontStyle.Bold),
+                TextAlign = ContentAlignment.MiddleCenter
             };
 
-            kart.Controls.AddRange(new Control[] { lblBilgi, lblCizgi, lblGuvenlikBaslik, lblSoruSec, cmbSoru, lblCevap, txtCevap, btnKaydet });
-            pnlIcerik.Controls.Add(kart);
+            Label lblTamAd = new Label()
+            {
+                Text = adSoyad,
+                Location = new Point(118, 24),
+                AutoSize = true,
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 16F, FontStyle.Bold)
+            };
+
+            Label lblRolRozet = new Label()
+            {
+                Text = $"  {rol.ToUpper()}  •  {birim}  ",
+                Location = new Point(120, 60),
+                AutoSize = true,
+                BackColor = Color.FromArgb(30, 41, 59),
+                ForeColor = Color.FromArgb(125, 211, 252),
+                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+                Padding = new Padding(4, 4, 4, 4)
+            };
+
+            ustBant.Controls.Add(lblAvatar);
+            ustBant.Controls.Add(lblTamAd);
+            ustBant.Controls.Add(lblRolRozet);
+
+            // Alt Bilgi Grid Alanı (2x2 Düzenli Kartlar)
+            TableLayoutPanel bilgiGrid = new TableLayoutPanel()
+            {
+                Dock = DockStyle.Fill,
+                Padding = new Padding(28, 24, 28, 24),
+                ColumnCount = 2,
+                RowCount = 2,
+                BackColor = Color.White
+            };
+            bilgiGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            bilgiGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            bilgiGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+            bilgiGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+
+            bilgiGrid.Controls.Add(ProfilBilgiKutusu("AD SOYAD", adSoyad, new Padding(0, 0, 12, 12)), 0, 0);
+            bilgiGrid.Controls.Add(ProfilBilgiKutusu("KULLANICI ADI", kullaniciAdi, new Padding(12, 0, 0, 12)), 1, 0);
+            bilgiGrid.Controls.Add(ProfilBilgiKutusu("BAĞLI OLDUĞU BİRİM", birim, new Padding(0, 12, 12, 0)), 0, 1);
+            bilgiGrid.Controls.Add(ProfilBilgiKutusu("SİSTEM YETKİ ROLÜ", rol, new Padding(12, 12, 0, 0)), 1, 1);
+
+            anaKart.Controls.Add(bilgiGrid);
+            anaKart.Controls.Add(ustBant);
+            pnlIcerik.Controls.Add(anaKart);
+
+            // Pencere boyutu değiştiğinde kart genişliğini koru
+            pnlIcerik.Resize -= ProfilIcerik_Resize;
+            pnlIcerik.Resize += ProfilIcerik_Resize;
         }
 
-        // KULLANICI YÖNETİMİ (GÜVENLİK SORUSU VE CEVABI EKLENDİ)
-        // KULLANICI YÖNETİMİ (Güvenlik sorusu ve cevabı yönetici ekranından tamamen kaldırıldı)
+        private void ProfilIcerik_Resize(object sender, EventArgs e)
+        {
+            if (lblSayfaBaslik.Text == "Kullanıcı Profil Bilgileri" && pnlIcerik.Controls.Count > 0)
+            {
+                pnlIcerik.Controls[0].Width = Math.Max(720, pnlIcerik.ClientSize.Width - 64);
+            }
+        }
+
+        private Panel ProfilBilgiKutusu(string baslik, string deger, Padding margin)
+        {
+            Panel kutu = new Panel()
+            {
+                Dock = DockStyle.Fill,
+                Margin = margin,
+                Padding = new Padding(18, 14, 18, 14),
+                BackColor = Color.FromArgb(248, 250, 252)
+            };
+
+            Label lblBaslik = new Label()
+            {
+                Text = baslik,
+                Dock = DockStyle.Top,
+                Height = 22,
+                ForeColor = Color.FromArgb(100, 116, 139),
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold)
+            };
+
+            Label lblDeger = new Label()
+            {
+                Text = deger,
+                Dock = DockStyle.Fill,
+                ForeColor = TemaYardimcisi.KoyuYazi,
+                Font = new Font("Segoe UI", 12.5F, FontStyle.Bold),
+                TextAlign = ContentAlignment.MiddleLeft
+            };
+
+            kutu.Controls.Add(lblDeger);
+            kutu.Controls.Add(lblBaslik);
+            return kutu;
+        }
+
         private void KullaniciYonetimiGoster()
         {
             lblSayfaBaslik.Text = "Kullanıcı Yönetimi ve Birim Sorumlusu / Rol Atama";
             pnlIcerik.Controls.Clear();
 
-            Panel ustForm = new Panel() { Dock = DockStyle.Top, Height = 135, BackColor = Color.White, Padding = new Padding(25, 15, 25, 15) };
+            int icGenislik = Math.Max(820, pnlIcerik.ClientSize.Width - 56);
 
-            TextBox txtAdSoyad = new TextBox() { PlaceholderText = "Ad Soyad", Location = new Point(25, 20), Size = new Size(190, 32), Font = new Font("Segoe UI", 10F) };
-            TextBox txtKadi = new TextBox() { PlaceholderText = "Kullanıcı Adı", Location = new Point(225, 20), Size = new Size(150, 32), Font = new Font("Segoe UI", 10F) };
-            TextBox txtSifre = new TextBox() { PlaceholderText = "Şifre", Location = new Point(385, 20), Size = new Size(130, 32), Font = new Font("Segoe UI", 10F) };
+            // ÜST KART: Yeni Kullanıcı Ekleme & Rol/Birim Güncelleme Alanı
+            Panel ustForm = new Panel()
+            {
+                Location = new Point(28, 22),
+                Size = new Size(icGenislik, 148),
+                BackColor = Color.White,
+                Padding = new Padding(22, 16, 22, 16),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
 
-            ComboBox cmbBirim = new ComboBox() { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(525, 20), Size = new Size(210, 32), Font = new Font("Segoe UI", 10F) };
+            Label lblFormBaslik = new Label()
+            {
+                Text = "👤  Kullanıcı Hesabı Oluştur / Yetki ve Birim Güncelle",
+                Location = new Point(22, 12),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
+                ForeColor = TemaYardimcisi.KoyuYazi
+            };
+
+            TextBox txtAdSoyad = new TextBox()
+            {
+                PlaceholderText = "Ad Soyad",
+                Location = new Point(22, 42),
+                Size = new Size(195, 34),
+                Font = new Font("Segoe UI", 10F),
+                BorderStyle = BorderStyle.FixedSingle
+            };
+
+            TextBox txtKadi = new TextBox()
+            {
+                PlaceholderText = "Kullanıcı Adı",
+                Location = new Point(227, 42),
+                Size = new Size(155, 34),
+                Font = new Font("Segoe UI", 10F),
+                BorderStyle = BorderStyle.FixedSingle
+            };
+
+            TextBox txtSifre = new TextBox()
+            {
+                PlaceholderText = "Şifre",
+                Location = new Point(392, 42),
+                Size = new Size(135, 34),
+                Font = new Font("Segoe UI", 10F),
+                BorderStyle = BorderStyle.FixedSingle
+            };
+            // 1. AD SOYAD: Sadece harf ve boşluk (sayı ve sembol engelli)
+            txtAdSoyad.KeyPress += (s, e) =>
+            {
+                if (!char.IsControl(e.KeyChar) && !char.IsLetter(e.KeyChar) && e.KeyChar != ' ')
+                    e.Handled = true;
+            };
+            txtAdSoyad.TextChanged += (s, e) =>
+            {
+                string temiz = System.Text.RegularExpressions.Regex.Replace(txtAdSoyad.Text, @"[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]", "");
+                if (txtAdSoyad.Text != temiz)
+                {
+                    int pos = txtAdSoyad.SelectionStart;
+                    txtAdSoyad.Text = temiz;
+                    txtAdSoyad.SelectionStart = Math.Max(0, Math.Min(pos, txtAdSoyad.Text.Length));
+                }
+            };
+
+            // 2. KULLANICI ADI: Sadece harf (sayı, boşluk ve sembol engelli)
+            txtKadi.KeyPress += (s, e) =>
+            {
+                if (!char.IsControl(e.KeyChar) && !char.IsLetter(e.KeyChar))
+                    e.Handled = true;
+            };
+            txtKadi.TextChanged += (s, e) =>
+            {
+                string temiz = System.Text.RegularExpressions.Regex.Replace(txtKadi.Text, @"[^a-zA-ZçğıöşüÇĞİÖŞÜ]", "");
+                if (txtKadi.Text != temiz)
+                {
+                    int pos = txtKadi.SelectionStart;
+                    txtKadi.Text = temiz;
+                    txtKadi.SelectionStart = Math.Max(0, Math.Min(pos, txtKadi.Text.Length));
+                }
+            };
+
+            // 3. ŞİFRE: Sadece rakam (harf ve sembol engelli)
+            txtSifre.KeyPress += (s, e) =>
+            {
+                if (!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar))
+                    e.Handled = true;
+            };
+            txtSifre.TextChanged += (s, e) =>
+            {
+                string temiz = System.Text.RegularExpressions.Regex.Replace(txtSifre.Text, @"[^\d]", "");
+                if (txtSifre.Text != temiz)
+                {
+                    int pos = txtSifre.SelectionStart;
+                    txtSifre.Text = temiz;
+                    txtSifre.SelectionStart = Math.Max(0, Math.Min(pos, txtSifre.Text.Length));
+                }
+            };
+
+            ComboBox cmbBirim = new ComboBox()
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Location = new Point(537, 42),
+                Size = new Size(215, 34),
+                Font = new Font("Segoe UI", 10F)
+            };
             BirimleriComboyaYukle(cmbBirim);
 
-            ComboBox cmbRol = new ComboBox() { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(745, 20), Size = new Size(175, 32), Font = new Font("Segoe UI", 10F) };
+            ComboBox cmbRol = new ComboBox()
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Location = new Point(762, 42),
+                Size = new Size(165, 34),
+                Font = new Font("Segoe UI", 10F)
+            };
             cmbRol.Items.AddRange(new string[] { "Personel", "BirimSorumlusu", "Admin" });
             cmbRol.SelectedIndex = 0;
 
-            Button btnEkle = AksiyonButonu("➕ Kullanıcı Ekle", TemaYardimcisi.TmtysMavi, 25, 70, 180);
-            Button btnRolGuncelle = AksiyonButonu("🔄 Seçili Kullanıcının Rol/Birimini Güncelle", Color.FromArgb(22, 163, 74), 220, 70, 320);
-            Button btnSil = AksiyonButonu("🗑 Kullanıcıyı Sil", Color.FromArgb(220, 38, 38), 555, 70, 170);
+            Button btnEkle = AksiyonButonu("➕ Kullanıcı Ekle", TemaYardimcisi.TmtysMavi, 22, 90, 175);
+            Button btnRolGuncelle = AksiyonButonu("🔄 Seçili Kullanıcının Rol/Birimini Güncelle", Color.FromArgb(22, 163, 74), 209, 90, 315);
+            Button btnSil = AksiyonButonu("🗑 Kullanıcıyı Sil", Color.FromArgb(220, 38, 38), 536, 90, 165);
+
+            // ALT KART: Tam Genişlikte Kullanıcı Listesi Tablosu
+            Panel tabloKart = new Panel()
+            {
+                Location = new Point(28, 188),
+                Size = new Size(icGenislik, Math.Max(360, pnlIcerik.ClientSize.Height - 216)),
+                BackColor = Color.White,
+                Padding = new Padding(22, 16, 22, 18),
+                Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
+            };
+
+            Label lblTabloBaslik = new Label()
+            {
+                Text = "📋  Kayıtlı Sistem Kullanıcıları",
+                Dock = DockStyle.Top,
+                Height = 32,
+                Font = new Font("Segoe UI", 11F, FontStyle.Bold),
+                ForeColor = TemaYardimcisi.KoyuYazi
+            };
 
             DataGridView dgv = YeniTabloOlustur();
-            Panel tabloPanel = new Panel() { Dock = DockStyle.Fill, Padding = new Padding(25) };
-            tabloPanel.Controls.Add(dgv);
+            dgv.Dock = DockStyle.Fill;
+            dgv.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgv.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgv.MultiSelect = false;
+            dgv.ReadOnly = true;
+            dgv.RowHeadersVisible = false;
+            dgv.RowTemplate.Height = 36;
+            dgv.ColumnHeadersHeight = 40;
+            dgv.ColumnHeadersDefaultCellStyle.BackColor = TemaYardimcisi.KoyuLacivert;
+            dgv.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+            dgv.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            dgv.EnableHeadersVisualStyles = false;
+
+            dgv.SelectionChanged += (s, e) =>
+            {
+                if (dgv.SelectedRows.Count == 0) return;
+                var row = dgv.SelectedRows[0];
+                if (row.Cells["Birim"]?.Value != null)
+                    cmbBirim.SelectedItem = row.Cells["Birim"].Value.ToString();
+                if (row.Cells["Yetki Rolü"]?.Value != null)
+                    cmbRol.SelectedItem = row.Cells["Yetki Rolü"].Value.ToString();
+            };
 
             Action listele = () =>
             {
                 using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
-                using (var adp = new SQLiteDataAdapter("SELECT Id, AdSoyad AS 'Ad Soyad', KullaniciAdi AS 'Kullanıcı Adı', Birim, Rol AS 'Yetki Rolü' FROM Kullanicilar", bag))
+                using (var adp = new SQLiteDataAdapter("SELECT Id, AdSoyad AS 'Ad Soyad', KullaniciAdi AS 'Kullanıcı Adı', Birim, Rol AS 'Yetki Rolü' FROM Kullanicilar ORDER BY Id ASC", bag))
                 {
                     DataTable dt = new DataTable();
                     adp.Fill(dt);
@@ -599,88 +792,289 @@ namespace TasitMalzemeTalep
                 listele();
             };
 
-            ustForm.Controls.AddRange(new Control[] { txtAdSoyad, txtKadi, txtSifre, cmbBirim, cmbRol, btnEkle, btnRolGuncelle, btnSil });
-            pnlIcerik.Controls.Add(tabloPanel);
+            ustForm.Controls.AddRange(new Control[] { lblFormBaslik, txtAdSoyad, txtKadi, txtSifre, cmbBirim, cmbRol, btnEkle, btnRolGuncelle, btnSil });
+            tabloKart.Controls.Add(dgv);
+            tabloKart.Controls.Add(lblTabloBaslik);
+            dgv.BringToFront();
+
+            pnlIcerik.Controls.Add(tabloKart);
             pnlIcerik.Controls.Add(ustForm);
             listele();
         }
+
         private void BirimYonetimiGoster()
         {
             lblSayfaBaslik.Text = "Kurum Birimleri Tanımlama";
             pnlIcerik.Controls.Clear();
 
-            Panel ust = new Panel() { Dock = DockStyle.Top, Height = 80, BackColor = Color.White, Padding = new Padding(25, 20, 25, 20) };
-            TextBox txtBirim = new TextBox() { PlaceholderText = "Yeni Birim / Şube Adı...", Location = new Point(25, 22), Size = new Size(320, 32), Font = new Font("Segoe UI", 10.5F) };
-            Button btnEkle = AksiyonButonu("➕ Birim Ekle", TemaYardimcisi.TmtysMavi, 360, 20, 150);
-            Button btnSil = AksiyonButonu("🗑 Seçili Birimi Sil", Color.FromArgb(220, 38, 38), 525, 20, 170);
+            int icGenislik = Math.Max(820, pnlIcerik.ClientSize.Width - 56);
+
+            // ÜST KART: Yeni Birim Ekleme ve Silme Alanı
+            Panel ustKart = new Panel()
+            {
+                Location = new Point(28, 22),
+                Size = new Size(icGenislik, 106),
+                BackColor = Color.White,
+                Padding = new Padding(22, 16, 22, 16),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
+
+            Label lblFormBaslik = new Label()
+            {
+                Text = "🏢  Yeni Birim / Şube Tanımla veya Mevcut Birimi Kaldır",
+                Location = new Point(22, 12),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
+                ForeColor = TemaYardimcisi.KoyuYazi
+            };
+
+            TextBox txtBirim = new TextBox()
+            {
+                PlaceholderText = "Yeni Birim / Şube Adı ",
+                Location = new Point(22, 46),
+                Size = new Size(380, 36),
+                Font = new Font("Segoe UI", 10.5F),
+                BorderStyle = BorderStyle.FixedSingle
+            };
+
+            // Yeni Birim / Şube Adı: Sadece harf ve boşluk (sayılar yazılmaz)
+            txtBirim.KeyPress += (s, e) =>
+            {
+                if (!char.IsControl(e.KeyChar) && !char.IsLetter(e.KeyChar) && e.KeyChar != ' ')
+                    e.Handled = true;
+            };
+            txtBirim.TextChanged += (s, e) =>
+            {
+                string temiz = Regex.Replace(txtBirim.Text, @"[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]", "");
+                if (txtBirim.Text != temiz)
+                {
+                    int pos = txtBirim.SelectionStart;
+                    txtBirim.Text = temiz;
+                    txtBirim.SelectionStart = Math.Max(0, Math.Min(pos, txtBirim.Text.Length));
+                }
+            };
+
+            Button btnEkle = AksiyonButonu("➕ Birim Ekle", TemaYardimcisi.TmtysMavi, 416, 45, 160);
+            Button btnSil = AksiyonButonu("🗑 Seçili Birimi Sil", Color.FromArgb(220, 38, 38), 588, 45, 180);
+
+            // ALT KART: Tam Genişlikte Birim Listesi Tablosu
+            Panel tabloKart = new Panel()
+            {
+                Location = new Point(28, 146),
+                Size = new Size(icGenislik, Math.Max(380, pnlIcerik.ClientSize.Height - 174)),
+                BackColor = Color.White,
+                Padding = new Padding(22, 16, 22, 18),
+                Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
+            };
+
+            Label lblTabloBaslik = new Label()
+            {
+                Text = "📋  Tanımlı Kurum Birimleri",
+                Dock = DockStyle.Top,
+                Height = 32,
+                Font = new Font("Segoe UI", 11F, FontStyle.Bold),
+                ForeColor = TemaYardimcisi.KoyuYazi
+            };
 
             DataGridView dgv = YeniTabloOlustur();
-            Panel tabloPanel = new Panel() { Dock = DockStyle.Fill, Padding = new Padding(25) };
-            tabloPanel.Controls.Add(dgv);
+            dgv.Dock = DockStyle.Fill;
+            dgv.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgv.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgv.MultiSelect = false;
+            dgv.ReadOnly = true;
+            dgv.RowHeadersVisible = false;
+            dgv.RowTemplate.Height = 36;
+            dgv.ColumnHeadersHeight = 40;
+            dgv.ColumnHeadersDefaultCellStyle.BackColor = TemaYardimcisi.KoyuLacivert;
+            dgv.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+            dgv.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            dgv.EnableHeadersVisualStyles = false;
 
             Action listele = () =>
             {
                 using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
                 using (var adp = new SQLiteDataAdapter("SELECT Id, BirimAdi AS 'Tanımlı Birim Adı' FROM Birimler ORDER BY BirimAdi ASC", bag))
                 {
-                    DataTable dt = new DataTable(); adp.Fill(dt); dgv.DataSource = dt;
+                    DataTable dt = new DataTable();
+                    adp.Fill(dt);
+                    dgv.DataSource = dt;
                     if (dgv.Columns["Id"] != null) dgv.Columns["Id"].Visible = false;
                 }
             };
 
             btnEkle.Click += (s, e) =>
             {
-                if (string.IsNullOrWhiteSpace(txtBirim.Text)) return;
+                string temizBirim = Regex.Replace(txtBirim.Text.Trim(), @"[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]", "").Trim();
+                if (string.IsNullOrWhiteSpace(temizBirim)) return;
+
                 using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
                 using (var cmd = new SQLiteCommand("INSERT OR IGNORE INTO Birimler (BirimAdi) VALUES (@b)", bag))
-                { cmd.Parameters.AddWithValue("@b", txtBirim.Text.Trim()); cmd.ExecuteNonQuery(); }
-                VeritabaniYardimcisi.LogKaydet($"Yeni birim tanımlandı: {txtBirim.Text}");
-                txtBirim.Clear(); listele();
+                {
+                    cmd.Parameters.AddWithValue("@b", temizBirim);
+                    cmd.ExecuteNonQuery();
+                }
+                VeritabaniYardimcisi.LogKaydet($"Yeni birim tanımlandı: {temizBirim}");
+                txtBirim.Clear();
+                listele();
             };
 
             btnSil.Click += (s, e) =>
             {
                 if (dgv.SelectedRows.Count == 0) return;
                 int id = Convert.ToInt32(dgv.SelectedRows[0].Cells["Id"].Value);
+                string silinenBirim = dgv.SelectedRows[0].Cells["Tanımlı Birim Adı"].Value?.ToString() ?? "";
                 using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
-                using (var cmd = new SQLiteCommand("DELETE FROM Birimler WHERE Id = @id", bag)) { cmd.Parameters.AddWithValue("@id", id); cmd.ExecuteNonQuery(); }
+                using (var cmd = new SQLiteCommand("DELETE FROM Birimler WHERE Id = @id", bag))
+                {
+                    cmd.Parameters.AddWithValue("@id", id);
+                    cmd.ExecuteNonQuery();
+                }
+                VeritabaniYardimcisi.LogKaydet($"Birim silindi: {silinenBirim}");
                 listele();
             };
 
-            ust.Controls.AddRange(new Control[] { txtBirim, btnEkle, btnSil });
-            pnlIcerik.Controls.Add(tabloPanel);
-            pnlIcerik.Controls.Add(ust);
+            ustKart.Controls.AddRange(new Control[] { lblFormBaslik, txtBirim, btnEkle, btnSil });
+            tabloKart.Controls.Add(dgv);
+            tabloKart.Controls.Add(lblTabloBaslik);
+            dgv.BringToFront();
+
+            pnlIcerik.Controls.Add(tabloKart);
+            pnlIcerik.Controls.Add(ustKart);
             listele();
         }
 
-        private void StokVeAracYonetimiGoster()
+        private void StokYonetimiGoster()
         {
-            lblSayfaBaslik.Text = "Malzeme Stok ve Kurum Araç / Bakım Yönetimi";
+            lblSayfaBaslik.Text = "Malzeme Stok Yönetimi";
             pnlIcerik.Controls.Clear();
 
-            TableLayoutPanel split = new TableLayoutPanel() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Padding = new Padding(20) };
-            split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45F));
-            split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55F));
+            int icGenislik = Math.Max(820, pnlIcerik.ClientSize.Width - 56);
 
-            // SOL: STOK YÖNETİMİ
-            Panel solKart = new Panel() { Dock = DockStyle.Fill, BackColor = Color.White, Margin = new Padding(0, 0, 10, 0), Padding = new Padding(15) };
-            Label lblStokBaslik = new Label() { Text = "📦 Malzeme & Stok Yönetimi (Kritik Eşik: <60)", Font = new Font("Segoe UI", 12F, FontStyle.Bold), Dock = DockStyle.Top, Height = 35 };
-            Panel stokForm = new Panel() { Dock = DockStyle.Top, Height = 88 };
-            TextBox txtMalzeme = new TextBox() { PlaceholderText = "Malzeme Adı", Location = new Point(0, 5), Size = new Size(170, 30) };
-            TextBox txtAdet = new TextBox() { PlaceholderText = "Miktar", Location = new Point(178, 5), Size = new Size(75, 30) };
-            ComboBox cmbBirim = new ComboBox() { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(260, 5), Size = new Size(95, 30) };
-            cmbBirim.Items.AddRange(new string[] { "Adet", "Paket", "Kutu", "Metre", "Litre", "Set" }); cmbBirim.SelectedIndex = 0;
-            Button btnStokEkle = AksiyonButonu("➕ Kaydet / Stok Artır", TemaYardimcisi.TmtysMavi, 0, 44, 185);
-            Button btnStokSil = AksiyonButonu("🗑 Sil", Color.FromArgb(220, 38, 38), 193, 44, 90);
-            stokForm.Controls.AddRange(new Control[] { txtMalzeme, txtAdet, cmbBirim, btnStokEkle, btnStokSil });
+            Panel ustKart = new Panel()
+            {
+                Location = new Point(28, 22),
+                Size = new Size(icGenislik, 118),
+                BackColor = Color.White,
+                Padding = new Padding(22, 16, 22, 16),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
 
-            DataGridView dgvStok = YeniTabloOlustur(); dgvStok.Dock = DockStyle.Fill;
+            Label lblFormBaslik = new Label()
+            {
+                Text = "📦  Malzeme Stok Yönetimi (Kritik Eşik: <60)",
+                Location = new Point(22, 12),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
+                ForeColor = TemaYardimcisi.KoyuYazi
+            };
+
+            TextBox txtMalzeme = new TextBox()
+            {
+                PlaceholderText = "Malzeme Adı",
+                Location = new Point(22, 46),
+                Size = new Size(240, 34),
+                Font = new Font("Segoe UI", 10F),
+                BorderStyle = BorderStyle.FixedSingle
+            };
+
+            TextBox txtAdet = new TextBox()
+            {
+                PlaceholderText = "Miktar",
+                Location = new Point(274, 46),
+                Size = new Size(100, 34),
+                Font = new Font("Segoe UI", 10F),
+                BorderStyle = BorderStyle.FixedSingle
+            };
+            // Malzeme Adı: Sadece harf ve boşluk (sayılar yazılmaz)
+            txtMalzeme.KeyPress += (s, e) =>
+            {
+                if (!char.IsControl(e.KeyChar) && !char.IsLetter(e.KeyChar) && e.KeyChar != ' ')
+                    e.Handled = true;
+            };
+            txtMalzeme.TextChanged += (s, e) =>
+            {
+                string temiz = Regex.Replace(txtMalzeme.Text, @"[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]", "");
+                if (txtMalzeme.Text != temiz)
+                {
+                    int pos = txtMalzeme.SelectionStart;
+                    txtMalzeme.Text = temiz;
+                    txtMalzeme.SelectionStart = Math.Max(0, Math.Min(pos, txtMalzeme.Text.Length));
+                }
+            };
+
+            // Miktar: Sadece sayılar (harfler ve semboller yazılmaz)
+            txtAdet.KeyPress += (s, e) =>
+            {
+                if (!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar))
+                    e.Handled = true;
+            };
+            txtAdet.TextChanged += (s, e) =>
+            {
+                string temiz = Regex.Replace(txtAdet.Text, @"[^\d]", "");
+                if (txtAdet.Text != temiz)
+                {
+                    int pos = txtAdet.SelectionStart;
+                    txtAdet.Text = temiz;
+                    txtAdet.SelectionStart = Math.Max(0, Math.Min(pos, txtAdet.Text.Length));
+                }
+            };
+
+            ComboBox cmbBirim = new ComboBox()
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Location = new Point(386, 46),
+                Size = new Size(125, 34),
+                Font = new Font("Segoe UI", 10F)
+            };
+            cmbBirim.Items.AddRange(new string[] { "Adet", "Paket", "Kutu", "Metre", "Litre", "Set" });
+            cmbBirim.SelectedIndex = 0;
+
+            Button btnStokEkle = AksiyonButonu("➕ Kaydet / Stok Artır", TemaYardimcisi.TmtysMavi, 526, 45, 200);
+            Button btnStokSil = AksiyonButonu("🗑 Sil", Color.FromArgb(220, 38, 38), 738, 45, 110);
+
+            Panel tabloKart = new Panel()
+            {
+                Location = new Point(28, 158),
+                Size = new Size(icGenislik, Math.Max(380, pnlIcerik.ClientSize.Height - 186)),
+                BackColor = Color.White,
+                Padding = new Padding(22, 16, 22, 18),
+                Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
+            };
+
+            Label lblTabloBaslik = new Label()
+            {
+                Text = "📋  Depo Stok Listesi",
+                Dock = DockStyle.Top,
+                Height = 32,
+                Font = new Font("Segoe UI", 11F, FontStyle.Bold),
+                ForeColor = TemaYardimcisi.KoyuYazi
+            };
+
+            DataGridView dgvStok = YeniTabloOlustur();
+            dgvStok.Dock = DockStyle.Fill;
+            dgvStok.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgvStok.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvStok.MultiSelect = false;
+            dgvStok.ReadOnly = true;
+            dgvStok.RowHeadersVisible = false;
+            dgvStok.RowTemplate.Height = 36;
+            dgvStok.ColumnHeadersHeight = 40;
+            dgvStok.ColumnHeadersDefaultCellStyle.BackColor = TemaYardimcisi.KoyuLacivert;
+            dgvStok.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+            dgvStok.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            dgvStok.EnableHeadersVisualStyles = false;
+
             Action stokListele = () =>
             {
                 using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
                 using (var adp = new SQLiteDataAdapter("SELECT MalzemeAdi AS 'Malzeme', StokMiktari AS 'Mevcut Stok', Birim, CASE WHEN StokMiktari = 0 THEN '🚨 Tükendi' WHEN StokMiktari < 60 THEN '⚠ Kritik (<60)' ELSE '✔ Yeterli' END AS 'Durum' FROM Malzemeler ORDER BY StokMiktari ASC", bag))
-                { DataTable dt = new DataTable(); adp.Fill(dt); dgvStok.DataSource = dt; }
+                {
+                    DataTable dt = new DataTable();
+                    adp.Fill(dt);
+                    dgvStok.DataSource = dt;
+                }
             };
+
             btnStokEkle.Click += (s, e) =>
             {
                 if (string.IsNullOrWhiteSpace(txtMalzeme.Text) || !int.TryParse(txtAdet.Text, out int miktar)) return;
@@ -693,85 +1087,180 @@ namespace TasitMalzemeTalep
                     cmd.ExecuteNonQuery();
                 }
                 VeritabaniYardimcisi.LogKaydet($"Stok güncellendi: {txtMalzeme.Text} (+{miktar})");
-                txtMalzeme.Clear(); txtAdet.Clear(); stokListele();
+                txtMalzeme.Clear();
+                txtAdet.Clear();
+                stokListele();
             };
+
             btnStokSil.Click += (s, e) =>
             {
                 if (dgvStok.SelectedRows.Count == 0) return;
                 string ad = dgvStok.SelectedRows[0].Cells["Malzeme"].Value.ToString();
                 using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
                 using (var cmd = new SQLiteCommand("DELETE FROM Malzemeler WHERE MalzemeAdi = @ad", bag))
-                { cmd.Parameters.AddWithValue("@ad", ad); cmd.ExecuteNonQuery(); }
+                {
+                    cmd.Parameters.AddWithValue("@ad", ad);
+                    cmd.ExecuteNonQuery();
+                }
                 VeritabaniYardimcisi.LogKaydet($"Malzeme silindi: {ad}");
                 stokListele();
             };
-            solKart.Controls.Add(dgvStok); solKart.Controls.Add(stokForm); solKart.Controls.Add(lblStokBaslik);
 
-            // SAĞ: ARAÇ & BAKIM YÖNETİMİ
-            Panel sagKart = new Panel() { Dock = DockStyle.Fill, BackColor = Color.White, Margin = new Padding(10, 0, 0, 0), Padding = new Padding(15) };
-            Label lblAracBaslik = new Label() { Text = "🚗 Araç Envanteri & Otomatik Görev Durumu", Font = new Font("Segoe UI", 12F, FontStyle.Bold), Dock = DockStyle.Top, Height = 35 };
-            Panel aracForm = new Panel() { Dock = DockStyle.Top, Height = 88 };
+            ustKart.Controls.AddRange(new Control[] { lblFormBaslik, txtMalzeme, txtAdet, cmbBirim, btnStokEkle, btnStokSil });
+            tabloKart.Controls.Add(dgvStok);
+            tabloKart.Controls.Add(lblTabloBaslik);
+            dgvStok.BringToFront();
 
-            TextBox txtPlaka = new TextBox() { PlaceholderText = "Plaka (65 K 0577)", Location = new Point(0, 5), Size = new Size(125, 30) };
-            ComboBox cmbAracTuru = new ComboBox() { DropDownStyle = ComboBoxStyle.DropDown, Location = new Point(132, 5), Size = new Size(145, 30) };
+            pnlIcerik.Controls.Add(tabloKart);
+            pnlIcerik.Controls.Add(ustKart);
+            stokListele();
+        }
+        private void AracEnvanteriGoster()
+        {
+            lblSayfaBaslik.Text = "Araç Envanteri ve Otomatik Görev Durumu";
+            pnlIcerik.Controls.Clear();
+
+            VeritabaniYardimcisi.SuresiDolanAraclariMusaitYap();
+
+            int icGenislik = Math.Max(820, pnlIcerik.ClientSize.Width - 56);
+
+            Panel ustKart = new Panel()
+            {
+                Location = new Point(28, 22),
+                Size = new Size(icGenislik, 152),
+                BackColor = Color.White,
+                Padding = new Padding(22, 16, 22, 16),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
+
+            Label lblFormBaslik = new Label()
+            {
+                Text = "🚘  Araç Envanteri — Otomatik Görev Durumu",
+                Location = new Point(22, 12),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
+                ForeColor = TemaYardimcisi.KoyuYazi
+            };
+
+            TextBox txtPlaka = new TextBox()
+            {
+                PlaceholderText = "Plaka (Örn: 65 K 0577)",
+                Location = new Point(22, 44),
+                Size = new Size(190, 34),
+                Font = new Font("Segoe UI", 10F),
+                BorderStyle = BorderStyle.FixedSingle
+            };
+
+            ComboBox cmbAracTuru = new ComboBox()
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Location = new Point(224, 44),
+                Size = new Size(185, 34),
+                Font = new Font("Segoe UI", 10F)
+            };
             cmbAracTuru.Items.AddRange(new string[] { "Binek", "Minibüs", "Hafif Ticari", "Arazi / Pikap" });
             cmbAracTuru.SelectedIndex = 0;
 
-            TextBox txtModel = new TextBox() { PlaceholderText = "Marka / Model", Location = new Point(284, 5), Size = new Size(155, 30) };
+            TextBox txtModel = new TextBox()
+            {
+                PlaceholderText = "Marka / Model",
+                Location = new Point(421, 44),
+                Size = new Size(210, 34),
+                Font = new Font("Segoe UI", 10F),
+                BorderStyle = BorderStyle.FixedSingle
+            };
 
-            Button btnAracEkle = AksiyonButonu("➕ Araç Ekle", Color.FromArgb(22, 163, 74), 0, 44, 115);
-            Button btnMusaitYap = AksiyonButonu("🏁 Müsait Yap", TemaYardimcisi.TmtysMavi, 121, 44, 120);
-            Button btnBakimaAl = AksiyonButonu("🔧 Bakıma Al", Color.FromArgb(245, 158, 11), 247, 44, 115);
-            Button btnAracSil = AksiyonButonu("🗑 Sil", Color.FromArgb(220, 38, 38), 368, 44, 72);
+            Button btnAracEkle = AksiyonButonu("➕ Araç Ekle", Color.FromArgb(22, 163, 74), 22, 92, 145);
+            Button btnMusaitYap = AksiyonButonu("🚘 Müsait", TemaYardimcisi.TmtysMavi, 179, 92, 130);
+            Button btnBakimaAl = AksiyonButonu("🛠 Bakıma", Color.FromArgb(245, 158, 11), 321, 92, 135);
+            Button btnAracSil = AksiyonButonu("🗑 Sil", Color.FromArgb(220, 38, 38), 468, 92, 110);
 
-            aracForm.Controls.AddRange(new Control[] { txtPlaka, cmbAracTuru, txtModel, btnAracEkle, btnMusaitYap, btnBakimaAl, btnAracSil });
+            Panel tabloKart = new Panel()
+            {
+                Location = new Point(28, 192),
+                Size = new Size(icGenislik, Math.Max(360, pnlIcerik.ClientSize.Height - 220)),
+                BackColor = Color.White,
+                Padding = new Padding(22, 16, 22, 18),
+                Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
+            };
 
-            DataGridView dgvArac = YeniTabloOlustur(); dgvArac.Dock = DockStyle.Fill;
+            Label lblTabloBaslik = new Label()
+            {
+                Text = "📋  Kayıtlı Araç Filosu",
+                Dock = DockStyle.Top,
+                Height = 32,
+                Font = new Font("Segoe UI", 11F, FontStyle.Bold),
+                ForeColor = TemaYardimcisi.KoyuYazi
+            };
+
+            DataGridView dgvArac = YeniTabloOlustur();
+            dgvArac.Dock = DockStyle.Fill;
+            dgvArac.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgvArac.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvArac.MultiSelect = false;
+            dgvArac.ReadOnly = true;
+            dgvArac.RowHeadersVisible = false;
+            dgvArac.RowTemplate.Height = 36;
+            dgvArac.ColumnHeadersHeight = 40;
+            dgvArac.ColumnHeadersDefaultCellStyle.BackColor = TemaYardimcisi.KoyuLacivert;
+            dgvArac.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+            dgvArac.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            dgvArac.EnableHeadersVisualStyles = false;
+
             Action aracListele = () =>
             {
-                VeritabaniYardimcisi.SuresiDolanAraclariMusaitYap();
                 using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
-                using (var adp = new SQLiteDataAdapter("SELECT Plaka, AracTuru AS 'Araç Türü', Model, Durum, IFNULL(GorevBitisZamani, '-') AS 'Görev Bitiş Saati', SonBakimTarihi AS 'Son Bakım' FROM Araclar", bag))
-                { DataTable dt = new DataTable(); adp.Fill(dt); dgvArac.DataSource = dt; }
+                using (var adp = new SQLiteDataAdapter(@"SELECT Plaka, AracTuru AS 'Araç Türü', Model, Durum,
+                    IFNULL(GorevBitisZamani, '-') AS 'Görev Bitiş Saati',
+                    IFNULL(SonBakimTarihi, '-') AS 'Son Bakım'
+                    FROM Araclar ORDER BY Plaka ASC", bag))
+                {
+                    DataTable dt = new DataTable();
+                    adp.Fill(dt);
+                    dgvArac.DataSource = dt;
+                }
             };
 
             btnAracEkle.Click += (s, e) =>
             {
-                if (string.IsNullOrWhiteSpace(txtPlaka.Text) || string.IsNullOrWhiteSpace(cmbAracTuru.Text)) return;
+                if (string.IsNullOrWhiteSpace(txtPlaka.Text)) return;
                 using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
-                using (var cmd = new SQLiteCommand("INSERT INTO Araclar (Plaka, AracTuru, Model, Durum, SonBakimTarihi) VALUES (@p, @tur, @m, 'Müsait', @t) ON CONFLICT(Plaka) DO UPDATE SET AracTuru = @tur, Model = @m", bag))
+                using (var cmd = new SQLiteCommand("INSERT OR IGNORE INTO Araclar (Plaka, AracTuru, Model, Durum, SonBakimTarihi) VALUES (@p, @t, @m, 'Müsait', @b)", bag))
                 {
                     cmd.Parameters.AddWithValue("@p", txtPlaka.Text.Trim().ToUpper());
-                    cmd.Parameters.AddWithValue("@tur", cmbAracTuru.Text.Trim());
+                    cmd.Parameters.AddWithValue("@t", cmbAracTuru.Text);
                     cmd.Parameters.AddWithValue("@m", txtModel.Text.Trim());
-                    cmd.Parameters.AddWithValue("@t", DateTime.Now.ToString("yyyy-MM-dd"));
+                    cmd.Parameters.AddWithValue("@b", DateTime.Now.ToString("yyyy-MM-dd"));
                     cmd.ExecuteNonQuery();
                 }
-                VeritabaniYardimcisi.LogKaydet($"Araç eklendi/güncellendi: {txtPlaka.Text.Trim().ToUpper()}");
-                txtPlaka.Clear(); txtModel.Clear(); aracListele();
+                VeritabaniYardimcisi.LogKaydet($"Yeni araç eklendi: {txtPlaka.Text.Trim().ToUpper()}");
+                txtPlaka.Clear();
+                txtModel.Clear();
+                aracListele();
             };
 
-            btnMusaitYap.Click += (s, e) =>
+            Action<string> durumDegistir = (yeniDurum) =>
             {
                 if (dgvArac.SelectedRows.Count == 0) return;
                 string plaka = dgvArac.SelectedRows[0].Cells["Plaka"].Value.ToString();
                 using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
-                using (var cmd = new SQLiteCommand("UPDATE Araclar SET Durum = 'Müsait', GorevBitisZamani = NULL WHERE Plaka = @p", bag))
-                { cmd.Parameters.AddWithValue("@p", plaka); cmd.ExecuteNonQuery(); }
-                VeritabaniYardimcisi.LogKaydet($"Araç manuel olarak Müsait yapıldı: {plaka}");
+                using (var cmd = new SQLiteCommand(
+                    yeniDurum == "Bakımda"
+                        ? "UPDATE Araclar SET Durum = @d, GorevBitisZamani = NULL, SonBakimTarihi = @b WHERE Plaka = @p"
+                        : "UPDATE Araclar SET Durum = @d, GorevBitisZamani = NULL WHERE Plaka = @p", bag))
+                {
+                    cmd.Parameters.AddWithValue("@d", yeniDurum);
+                    cmd.Parameters.AddWithValue("@p", plaka);
+                    if (yeniDurum == "Bakımda")
+                        cmd.Parameters.AddWithValue("@b", DateTime.Now.ToString("yyyy-MM-dd"));
+                    cmd.ExecuteNonQuery();
+                }
+                VeritabaniYardimcisi.LogKaydet($"Araç durumu güncellendi ({plaka} -> {yeniDurum})");
                 aracListele();
             };
 
-            btnBakimaAl.Click += (s, e) =>
-            {
-                if (dgvArac.SelectedRows.Count == 0) return;
-                string plaka = dgvArac.SelectedRows[0].Cells["Plaka"].Value.ToString();
-                using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
-                using (var cmd = new SQLiteCommand("UPDATE Araclar SET Durum = 'Bakımda', GorevBitisZamani = NULL, SonBakimTarihi = @t WHERE Plaka = @p", bag))
-                { cmd.Parameters.AddWithValue("@p", plaka); cmd.Parameters.AddWithValue("@t", DateTime.Now.ToString("yyyy-MM-dd")); cmd.ExecuteNonQuery(); }
-                VeritabaniYardimcisi.LogKaydet($"Araç bakıma alındı: {plaka}");
-                aracListele();
-            };
+            btnMusaitYap.Click += (s, e) => durumDegistir("Müsait");
+            btnBakimaAl.Click += (s, e) => durumDegistir("Bakımda");
 
             btnAracSil.Click += (s, e) =>
             {
@@ -779,18 +1268,21 @@ namespace TasitMalzemeTalep
                 string plaka = dgvArac.SelectedRows[0].Cells["Plaka"].Value.ToString();
                 using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
                 using (var cmd = new SQLiteCommand("DELETE FROM Araclar WHERE Plaka = @p", bag))
-                { cmd.Parameters.AddWithValue("@p", plaka); cmd.ExecuteNonQuery(); }
-                VeritabaniYardimcisi.LogKaydet($"Araç envanterden silindi: {plaka}");
+                {
+                    cmd.Parameters.AddWithValue("@p", plaka);
+                    cmd.ExecuteNonQuery();
+                }
+                VeritabaniYardimcisi.LogKaydet($"Araç silindi: {plaka}");
                 aracListele();
             };
 
-            sagKart.Controls.Add(dgvArac); sagKart.Controls.Add(aracForm); sagKart.Controls.Add(lblAracBaslik);
+            ustKart.Controls.AddRange(new Control[] { lblFormBaslik, txtPlaka, cmbAracTuru, txtModel, btnAracEkle, btnMusaitYap, btnBakimaAl, btnAracSil });
+            tabloKart.Controls.Add(dgvArac);
+            tabloKart.Controls.Add(lblTabloBaslik);
+            dgvArac.BringToFront();
 
-            split.Controls.Add(solKart, 0, 0);
-            split.Controls.Add(sagKart, 1, 0);
-            pnlIcerik.Controls.Add(split);
-
-            stokListele();
+            pnlIcerik.Controls.Add(tabloKart);
+            pnlIcerik.Controls.Add(ustKart);
             aracListele();
         }
 
@@ -802,6 +1294,39 @@ namespace TasitMalzemeTalep
             Panel ust = new Panel() { Dock = DockStyle.Top, Height = 120, BackColor = Color.White, Padding = new Padding(25, 15, 25, 15) };
             TextBox txtBaslik = new TextBox() { PlaceholderText = "Duyuru Başlığı", Location = new Point(25, 18), Size = new Size(260, 32) };
             TextBox txtIcerik = new TextBox() { PlaceholderText = "Duyuru Metni...", Location = new Point(300, 18), Size = new Size(440, 32) };
+            // Duyuru Başlığı: Sadece harf ve boşluk (sayılar yazılmaz)
+            txtBaslik.KeyPress += (s, e) =>
+            {
+                if (!char.IsControl(e.KeyChar) && !char.IsLetter(e.KeyChar) && e.KeyChar != ' ')
+                    e.Handled = true;
+            };
+            txtBaslik.TextChanged += (s, e) =>
+            {
+                string temiz = Regex.Replace(txtBaslik.Text, @"[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]", "");
+                if (txtBaslik.Text != temiz)
+                {
+                    int pos = txtBaslik.SelectionStart;
+                    txtBaslik.Text = temiz;
+                    txtBaslik.SelectionStart = Math.Max(0, Math.Min(pos, txtBaslik.Text.Length));
+                }
+            };
+
+            // Duyuru Metni / Açıklaması: Sadece harf ve boşluk (sayılar yazılmaz)
+            txtIcerik.KeyPress += (s, e) =>
+            {
+                if (!char.IsControl(e.KeyChar) && !char.IsLetter(e.KeyChar) && e.KeyChar != ' ')
+                    e.Handled = true;
+            };
+            txtIcerik.TextChanged += (s, e) =>
+            {
+                string temiz = Regex.Replace(txtIcerik.Text, @"[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]", "");
+                if (txtIcerik.Text != temiz)
+                {
+                    int pos = txtIcerik.SelectionStart;
+                    txtIcerik.Text = temiz;
+                    txtIcerik.SelectionStart = Math.Max(0, Math.Min(pos, txtIcerik.Text.Length));
+                }
+            };
             Button btnDuyuruYayinla = AksiyonButonu("📢 Duyuru Yayınla", TemaYardimcisi.TmtysMavi, 25, 62, 180);
             Button btnExcelAktar = AksiyonButonu("📥 Tüm Talepleri CSV (Excel) İndir", Color.FromArgb(22, 163, 74), 220, 62, 270);
 

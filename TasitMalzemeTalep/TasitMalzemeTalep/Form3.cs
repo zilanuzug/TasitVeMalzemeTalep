@@ -388,7 +388,7 @@ namespace TasitMalzemeTalep
                 {
                     string sql = @"INSERT INTO MalzemeTalepleri 
                         (KullaniciAdi, PersonelAdi, Birim, MalzemeAdi, Miktar, Aciklama, Durum, YoneticiNotu, Tarih) 
-                        VALUES (@kadi, @personel, @birim, @malzeme, @miktar, @aciklama, 'Birim Onayı Bekliyor', '', @tarih)";
+                        VALUES (@kadi, @personel, @birim, @malzeme, @miktar, @aciklama, 'Beklemede', '', @tarih)";
 
                     foreach (DataRow row in dtSepet.Rows)
                     {
