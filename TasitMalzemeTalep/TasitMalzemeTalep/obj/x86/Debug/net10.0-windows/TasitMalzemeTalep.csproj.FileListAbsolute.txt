@@ -167,3 +167,18 @@ C:\Users\Zilan\Documents\GitHub\TasitVeMalzemeTalep\TasitMalzemeTalep\TasitMalze
 C:\Users\Zilan\Documents\GitHub\TasitVeMalzemeTalep\TasitMalzemeTalep\TasitMalzemeTalep\bin\x86\Debug\net10.0-windows\TasitMalzemeTalep.pdb
 C:\Users\Zilan\Documents\GitHub\TasitVeMalzemeTalep\TasitMalzemeTalep\TasitMalzemeTalep\obj\x86\Debug\net10.0-windows\TasitMalzemeTalep.genruntimeconfig.cache
 C:\Users\Zilan\Documents\GitHub\TasitVeMalzemeTalep\TasitMalzemeTalep\TasitMalzemeTalep\obj\x86\Debug\net10.0-windows\ref\TasitMalzemeTalep.dll
+C:\Users\Hp\Desktop\Yeni klasör (3)\TasitMalzemeTalep\TasitVeMalzemeTalep\TasitMalzemeTalep\TasitMalzemeTalep\obj\x86\Debug\net10.0-windows\TasitMalzemeTalep.csproj.AssemblyReference.cache
+C:\Users\Hp\Desktop\Yeni klasör (3)\TasitMalzemeTalep\TasitVeMalzemeTalep\TasitMalzemeTalep\TasitMalzemeTalep\obj\x86\Debug\net10.0-windows\TasitMalzemeTalep.Form1.resources
+C:\Users\Hp\Desktop\Yeni klasör (3)\TasitMalzemeTalep\TasitVeMalzemeTalep\TasitMalzemeTalep\TasitMalzemeTalep\obj\x86\Debug\net10.0-windows\TasitMalzemeTalep.Form2.resources
+C:\Users\Hp\Desktop\Yeni klasör (3)\TasitMalzemeTalep\TasitVeMalzemeTalep\TasitMalzemeTalep\TasitMalzemeTalep\obj\x86\Debug\net10.0-windows\TasitMalzemeTalep.Form3.resources
+C:\Users\Hp\Desktop\Yeni klasör (3)\TasitMalzemeTalep\TasitVeMalzemeTalep\TasitMalzemeTalep\TasitMalzemeTalep\obj\x86\Debug\net10.0-windows\TasitMalzemeTalep.Form4.resources
+C:\Users\Hp\Desktop\Yeni klasör (3)\TasitMalzemeTalep\TasitVeMalzemeTalep\TasitMalzemeTalep\TasitMalzemeTalep\obj\x86\Debug\net10.0-windows\TasitMalzemeTalep.Form5.resources
+C:\Users\Hp\Desktop\Yeni klasör (3)\TasitMalzemeTalep\TasitVeMalzemeTalep\TasitMalzemeTalep\TasitMalzemeTalep\obj\x86\Debug\net10.0-windows\TasitMalzemeTalep.csproj.GenerateResource.cache
+C:\Users\Hp\Desktop\Yeni klasör (3)\TasitMalzemeTalep\TasitVeMalzemeTalep\TasitMalzemeTalep\TasitMalzemeTalep\obj\x86\Debug\net10.0-windows\TasitMalzemeTalep.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Hp\Desktop\Yeni klasör (3)\TasitMalzemeTalep\TasitVeMalzemeTalep\TasitMalzemeTalep\TasitMalzemeTalep\obj\x86\Debug\net10.0-windows\TasitMalzemeTalep.AssemblyInfoInputs.cache
+C:\Users\Hp\Desktop\Yeni klasör (3)\TasitMalzemeTalep\TasitVeMalzemeTalep\TasitMalzemeTalep\TasitMalzemeTalep\obj\x86\Debug\net10.0-windows\TasitMalzemeTalep.AssemblyInfo.cs
+C:\Users\Hp\Desktop\Yeni klasör (3)\TasitMalzemeTalep\TasitVeMalzemeTalep\TasitMalzemeTalep\TasitMalzemeTalep\obj\x86\Debug\net10.0-windows\TasitMalzemeTalep.csproj.CoreCompileInputs.cache
+C:\Users\Hp\Desktop\Yeni klasör (3)\TasitMalzemeTalep\TasitVeMalzemeTalep\TasitMalzemeTalep\TasitMalzemeTalep\obj\x86\Debug\net10.0-windows\TasitMalzemeTalep.sourcelink.json
+C:\Users\Hp\Desktop\Yeni klasör (3)\TasitMalzemeTalep\TasitVeMalzemeTalep\TasitMalzemeTalep\TasitMalzemeTalep\obj\x86\Debug\net10.0-windows\TasitMalzemeTalep.dll
+C:\Users\Hp\Desktop\Yeni klasör (3)\TasitMalzemeTalep\TasitVeMalzemeTalep\TasitMalzemeTalep\TasitMalzemeTalep\obj\x86\Debug\net10.0-windows\refint\TasitMalzemeTalep.dll
+C:\Users\Hp\Desktop\Yeni klasör (3)\TasitMalzemeTalep\TasitVeMalzemeTalep\TasitMalzemeTalep\TasitMalzemeTalep\obj\x86\Debug\net10.0-windows\TasitMalzemeTalep.pdb
