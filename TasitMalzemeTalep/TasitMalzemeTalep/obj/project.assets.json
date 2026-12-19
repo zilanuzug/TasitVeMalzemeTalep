@@ -321,19 +321,19 @@
     ]
   },
   "packageFolders": {
-    "C:\\Users\\Hp\\.nuget\\packages\\": {}
+    "C:\\Users\\Zilan\\.nuget\\packages\\": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep.csproj",
+      "projectUniqueName": "C:\\Users\\Zilan\\Documents\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep.csproj",
       "projectName": "TasitMalzemeTalep",
-      "projectPath": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep.csproj",
-      "packagesPath": "C:\\Users\\Hp\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\obj\\",
+      "projectPath": "C:\\Users\\Zilan\\Documents\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep.csproj",
+      "packagesPath": "C:\\Users\\Zilan\\.nuget\\packages\\",
+      "outputPath": "C:\\Users\\Zilan\\Documents\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
-        "C:\\Users\\Hp\\AppData\\Roaming\\NuGet\\NuGet.Config",
+        "C:\\Users\\Zilan\\AppData\\Roaming\\NuGet\\NuGet.Config",
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
       ],
       "originalTargetFrameworks": [
@@ -360,7 +360,7 @@
         "auditLevel": "low",
         "auditMode": "all"
       },
-      "SdkAnalysisLevel": "11.0.100"
+      "SdkAnalysisLevel": "10.0.400"
     },
     "frameworks": {
       "net10.0-windows": {
@@ -395,7 +395,7 @@
             "privateAssets": "none"
           }
         },
-        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\11.0.100/PortableRuntimeIdentifierGraph.json",
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.403/PortableRuntimeIdentifierGraph.json",
         "packagesToPrune": {
           "Microsoft.CSharp": "(,4.7.32767]",
           "Microsoft.VisualBasic": "(,10.4.32767]",

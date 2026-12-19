@@ -82,7 +82,11 @@ namespace TasitMalzemeTalep
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 Font = new Font("Segoe UI", 9.5F)
             };
-            cmbDurumFiltre.Items.AddRange(new object[] { "Tümü", "Beklemede", "Onaylandı", "Reddedildi" });
+            cmbDurumFiltre.Items.AddRange(new object[] { "Tümü",
+    "Birim Onayı Bekliyor",
+    "Yönetici Onayı Bekliyor",
+    "Onaylandı",
+    "Reddedildi" });
             cmbDurumFiltre.SelectedIndex = 0;
             cmbDurumFiltre.SelectedIndexChanged += (s, e) => VerileriGetir(aktifTablo);
 
@@ -121,7 +125,14 @@ namespace TasitMalzemeTalep
 
                 aracCubugu.Controls.Add(new Panel() { Dock = DockStyle.Right, Width = 10 });
                 btnOnaylaYeni = SagButonOlustur("✔  Onayla", Color.FromArgb(22, 163, 74), 120);
-                btnOnaylaYeni.Click += (s, e) => DurumGuncelle("Onaylandı");
+                // btnOnaylaYeni.Click içinde:
+                btnOnaylaYeni.Click += (s, e) =>
+                {
+                    string hedefDurum = VeritabaniYardimcisi.AktifRol == "BirimSorumlusu"
+                        ? "Yönetici Onayı Bekliyor"
+                        : "Onaylandı";
+                    DurumGuncelle(hedefDurum);
+                };
                 aracCubugu.Controls.Add(btnOnaylaYeni);
             }
 
@@ -266,9 +277,11 @@ namespace TasitMalzemeTalep
 
                     if (rol == "BirimSorumlusu")
                         sql += " AND t.Birim = @birim";
-                    else if (rol != "Admin")
+                    else if (rol == "Admin")
+                        // Birim sorumlusundan onay almayan ('Birim Onayı Bekliyor') talepler Admin ekranına ASLA düşmesin
+                        sql += " AND t.Durum IN ('Yönetici Onayı Bekliyor', 'Onaylandı', 'Reddedildi')";
+                    else
                         sql += " AND t.KullaniciAdi = @kadi";
-
                     if (durumSecimi != "Tümü")
                         sql += " AND t.Durum = @durum";
 
@@ -655,6 +668,10 @@ namespace TasitMalzemeTalep
                     }
 
                     // 4. TALEP SAHİBİNİN KULLANICI EKRANINA OTOMATİK ONAY/RED BİLDİRİMİ DÜŞÜR
+                    if (yeniDurum == "Onaylandı" || yeniDurum == "Reddedildi")
+                    {
+                        // ... mevcut bildirim INSERT kodu burada kalsın
+                    }
                     string talepTuruAd = aktifTablo == "MalzemeTalepleri" ? "Malzeme Talebi" : "Taşıt Talebi";
                     string detayMetni = aktifTablo == "MalzemeTalepleri"
                         ? $"{dgvYeni.SelectedRows[0].Cells["MalzemeAdi"].Value} ({dgvYeni.SelectedRows[0].Cells["Miktar"].Value})"
