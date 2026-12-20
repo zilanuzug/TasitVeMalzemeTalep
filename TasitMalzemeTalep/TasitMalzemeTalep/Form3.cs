@@ -100,6 +100,44 @@ namespace TasitMalzemeTalep
                     txtMiktar.SelectionStart = txtMiktar.Text.Length;
                 }
             };
+            txtMiktar.TextChanged += (s, e) =>
+            {
+                if (cmbMalzemeSec.SelectedIndex != -1)
+                {
+                    int talepMiktari = 0;
+                    int.TryParse(txtMiktar.Text, out talepMiktari);
+
+                    int sepettekiMiktar = 0;
+
+                    foreach (DataRow row in dtSepet.Rows)
+                    {
+                        if (row["Malzeme Adı"].ToString() == cmbMalzemeSec.Text)
+                        {
+                            sepettekiMiktar += Convert.ToInt32(row["Miktar"]);
+                        }
+                    }
+
+                    int kalanStok = seciliMalzemeStok - sepettekiMiktar - talepMiktari;
+
+                    lblStokDurumu.Text = $"Depo: {seciliMalzemeStok} | Tahmini kalan: {kalanStok} {txtOlcuBirimi.Text}";
+
+                    if (kalanStok < 50)
+                    {
+                        lblStokDurumu.ForeColor = Color.DarkRed;
+                        lblStokDurumu.BackColor = Color.FromArgb(255, 220, 220);
+                    }
+                    else if (kalanStok <= 100)
+                    {
+                        lblStokDurumu.ForeColor = Color.DarkGoldenrod;
+                        lblStokDurumu.BackColor = Color.FromArgb(255, 245, 190);
+                    }
+                    else
+                    {
+                        lblStokDurumu.ForeColor = Color.DarkGreen;
+                        lblStokDurumu.BackColor = Color.FromArgb(220, 245, 225);
+                    }
+                }
+            };
             sagAltGrid.Controls.Add(AlanKapsayici("Miktar:", txtMiktar, new Padding(0, 0, 8, 20)), 0, 0);
 
             txtOlcuBirimi = new TextBox() { ReadOnly = true, BackColor = Color.FromArgb(241, 245, 249), Dock = DockStyle.Fill, Text = "-" };
@@ -150,7 +188,16 @@ namespace TasitMalzemeTalep
                     MessageBox.Show("Lütfen listeden çıkarmak istediğiniz malzemeyi seçiniz!", "Seçim Yapılmadı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
+
+                string cikarilanMalzeme =
+                    dgvSepet.SelectedRows[0].Cells["Malzeme Adı"].Value.ToString();
+
                 dgvSepet.Rows.RemoveAt(dgvSepet.SelectedRows[0].Index);
+
+                if (cmbMalzemeSec.Text == cikarilanMalzeme)
+                {
+                    StokBilgisiniGuncelle();
+                }
             };
 
             pnlSepetBaslik.Controls.Add(lblSepet);
@@ -243,41 +290,76 @@ namespace TasitMalzemeTalep
 
         private void CmbMalzemeSec_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (cmbMalzemeSec.SelectedIndex == -1) return;
+            if (cmbMalzemeSec.SelectedIndex == -1)
+            {
+                seciliMalzemeStok = -1;
+                return;
+            }
 
             using (var baglanti = VeritabaniYardimcisi.YeniBaglantiAc())
             {
                 try
                 {
-                    using (var cmd = new SQLiteCommand("SELECT StokMiktari, Birim FROM Malzemeler WHERE MalzemeAdi = @ad", baglanti))
+                    using (var cmd = new SQLiteCommand(
+                        "SELECT StokMiktari, Birim FROM Malzemeler WHERE MalzemeAdi = @ad",
+                        baglanti))
                     {
                         cmd.Parameters.AddWithValue("@ad", cmbMalzemeSec.Text);
+
                         using (var rdr = cmd.ExecuteReader())
                         {
                             if (rdr.Read())
                             {
                                 seciliMalzemeStok = Convert.ToInt32(rdr["StokMiktari"]);
-                                string birim = rdr["Birim"].ToString();
-                                txtOlcuBirimi.Text = birim;
+                                txtOlcuBirimi.Text = rdr["Birim"].ToString();
 
-                                if (seciliMalzemeStok > 0)
-                                {
-                                    lblStokDurumu.Text = $"📦 Depo Mevcut Stok: {seciliMalzemeStok} {birim}";
-                                    lblStokDurumu.ForeColor = seciliMalzemeStok > 5 ? Color.FromArgb(22, 163, 74) : Color.FromArgb(217, 119, 6);
-                                }
-                                else
-                                {
-                                    lblStokDurumu.Text = $"⚠ Depoda Stok Tükendi (0 {birim}) — Talebe eklenebilir, stok girişi beklenir";
-                                    lblStokDurumu.ForeColor = Color.FromArgb(220, 38, 38);
-                                }
+                                StokBilgisiniGuncelle();
                             }
                         }
                     }
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Stok bilgisi alınamadı: " + ex.Message);
+                }
             }
         }
+        private void StokBilgisiniGuncelle()
+        {
+            if (cmbMalzemeSec.SelectedIndex == -1 || seciliMalzemeStok < 0)
+                return;
 
+            int sepettekiMiktar = 0;
+
+            foreach (DataRow row in dtSepet.Rows)
+            {
+                if (row["Malzeme Adı"].ToString() == cmbMalzemeSec.Text)
+                {
+                    sepettekiMiktar += Convert.ToInt32(row["Miktar"]);
+                }
+            }
+
+            int kalanStok = seciliMalzemeStok - sepettekiMiktar;
+
+            lblStokDurumu.Text =
+                $"Depo: {seciliMalzemeStok} | Sepette: {sepettekiMiktar} | Tahmini kalan: {kalanStok} {txtOlcuBirimi.Text}";
+
+            if (kalanStok < 50)
+            {
+                lblStokDurumu.ForeColor = Color.DarkRed;
+                lblStokDurumu.BackColor = Color.FromArgb(255, 220, 220);
+            }
+            else if (kalanStok <= 100)
+            {
+                lblStokDurumu.ForeColor = Color.DarkGoldenrod;
+                lblStokDurumu.BackColor = Color.FromArgb(255, 245, 190);
+            }
+            else
+            {
+                lblStokDurumu.ForeColor = Color.DarkGreen;
+                lblStokDurumu.BackColor = Color.FromArgb(220, 245, 225);
+            }
+        }
         private void BtnListeyeEkle_Click(object sender, EventArgs e)
         {
             if (cmbMalzemeSec.SelectedIndex == -1)
@@ -301,11 +383,8 @@ namespace TasitMalzemeTalep
                 {
                     int mevcut = Convert.ToInt32(row["Miktar"]);
                     row["Miktar"] = (mevcut + miktar).ToString();
-                    cmbMalzemeSec.SelectedIndex = -1;
                     txtMiktar.Clear();
-                    txtOlcuBirimi.Text = "-";
-                    lblStokDurumu.Text = "Stok bilgisi için malzeme seçiniz";
-                    lblStokDurumu.ForeColor = Color.FromArgb(100, 116, 139);
+                    StokBilgisiniGuncelle();
                     return;
                 }
             }

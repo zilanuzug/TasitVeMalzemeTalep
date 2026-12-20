@@ -1,4 +1,7 @@
-﻿using System;
+﻿using ClosedXML.Excel;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SQLite;
@@ -7,6 +10,9 @@ using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
+using LiveChartsCore;
+using LiveChartsCore.SkiaSharpView;
+using LiveChartsCore.SkiaSharpView.WinForms;
 
 namespace TasitMalzemeTalep
 {
@@ -19,9 +25,95 @@ namespace TasitMalzemeTalep
         private Button aktifMenuButonu;
         private bool bildirimKontrolEdiliyor = false;
 
+        private string oncekiRaporKaynagi = "Ozet";
+        private List<string> gezinmeGecmisi = new List<string> { "Ozet" };
+        private int gezinmeIndeksi = 0;
+        private bool gecmisGuncelleniyor = false;
+
+        private void GecmiseKaydet(string sayfaAnahtari)
+        {
+            if (gecmisGuncelleniyor) return;
+
+            if (gezinmeIndeksi < gezinmeGecmisi.Count - 1)
+            {
+                gezinmeGecmisi.RemoveRange(gezinmeIndeksi + 1, gezinmeGecmisi.Count - gezinmeIndeksi - 1);
+            }
+
+            if (gezinmeGecmisi[gezinmeIndeksi] != sayfaAnahtari)
+            {
+                gezinmeGecmisi.Add(sayfaAnahtari);
+                gezinmeIndeksi = gezinmeGecmisi.Count - 1;
+            }
+        }
+
+        private void GecmisSayfasiniAc(string sayfaAnahtari)
+        {
+            gecmisGuncelleniyor = true;
+            try
+            {
+                if (sayfaAnahtari == "Form5")
+                    FormuIcerigeGom(new Form5(), "Tüm Talepler (Onay/Red)");
+                else if (sayfaAnahtari == "Kullanici")
+                    KullaniciYonetimiGoster();
+                else if (sayfaAnahtari == "Birim")
+                    BirimYonetimiGoster();
+                else if (sayfaAnahtari == "Arac")
+                    AracEnvanteriGoster();
+                else if (sayfaAnahtari == "Rapor")
+                    MalzemeRaporSayfasiniGoster();
+                else
+                    OzetSayfasiniGoster();
+            }
+            finally
+            {
+                gecmisGuncelleniyor = false;
+            }
+        }
+
+        public void GeriGit()
+        {
+            if (gezinmeIndeksi > 0)
+            {
+                gezinmeIndeksi--;
+                GecmisSayfasiniAc(gezinmeGecmisi[gezinmeIndeksi]);
+            }
+        }
+
+        public void IleriGit()
+        {
+            if (gezinmeIndeksi < gezinmeGecmisi.Count - 1)
+            {
+                gezinmeIndeksi++;
+                GecmisSayfasiniAc(gezinmeGecmisi[gezinmeIndeksi]);
+            }
+        }
+        public void RaporEkranindanGeriDon()
+        {
+            if (oncekiRaporKaynagi == "Form5")
+            {
+                FormuIcerigeGom(new Form5(), "Tüm Talepler (Onay/Red)");
+            }
+            else if (oncekiRaporKaynagi == "Kullanici")
+            {
+                KullaniciYonetimiGoster();
+            }
+            else if (oncekiRaporKaynagi == "Birim")
+            {
+                BirimYonetimiGoster();
+            }
+            else if (oncekiRaporKaynagi == "Arac")
+            {
+                AracEnvanteriGoster();
+            }
+            else
+            {
+                OzetSayfasiniGoster();
+            }
+        }
         public Form2()
         {
             InitializeComponent();
+            QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
             this.Controls.Clear();
 
             this.Text = "TMTYS - Kurumsal Taşıt ve Malzeme Talep Yönetim Sistemi";
@@ -143,7 +235,7 @@ namespace TasitMalzemeTalep
             {
                 Text = "TMTYS",
                 Font = new Font("Segoe UI", 24F, FontStyle.Bold),
-                ForeColor = Color.FromArgb(56, 189, 248),
+                ForeColor = System.Drawing.Color.FromArgb(56, 189, 248),
                 Size = new Size(265, 48),
                 Location = new Point(0, 18),
                 TextAlign = ContentAlignment.MiddleCenter
@@ -215,10 +307,22 @@ namespace TasitMalzemeTalep
                 Button btnArac = MenuButonuOlustur("🚘   Araç Envanteri", y);
                 btnArac.Click += (s, e) => { ButonAktifYap(btnArac); AracEnvanteriGoster(); };
                 y += 46;
-                
 
-                Button btnDuyuruRapor = MenuButonuOlustur("📢   Duyuru, Rapor & Log", y);
-                btnDuyuruRapor.Click += (s, e) => { ButonAktifYap(btnDuyuruRapor); DuyuruVeRaporGoster(); };
+
+                Button btnRaporlar = MenuButonuOlustur("📊   Raporlar", y);
+                btnRaporlar.Click += (s, e) =>
+                {
+                    ButonAktifYap(btnRaporlar);
+                    MalzemeRaporSayfasiniGoster();
+                };
+                y += 46;
+
+                Button btnDuyuruLog = MenuButonuOlustur("📢   Duyuru & Log", y);
+                btnDuyuruLog.Click += (s, e) =>
+                {
+                    ButonAktifYap(btnDuyuruLog);
+                    DuyuruVeRaporGoster();
+                };
             }
 
             Button btnCikis = new Button()
@@ -267,7 +371,13 @@ namespace TasitMalzemeTalep
             pnlTopbar.Controls.Add(lblKullaniciBilgi);
 
             // 3. ANA İÇERİK ALANI
-            pnlIcerik = new Panel() { Dock = DockStyle.Fill, BackColor = TemaYardimcisi.DisArkaPlan, AutoScroll = true };
+            pnlIcerik = new Panel()
+            {
+                Dock = DockStyle.Fill,
+                BackColor = TemaYardimcisi.DisArkaPlan,
+                AutoScroll = true
+            };
+
             this.Controls.Add(pnlIcerik);
             pnlIcerik.BringToFront();
         }
@@ -312,13 +422,15 @@ namespace TasitMalzemeTalep
             altForm.Dock = DockStyle.Fill;
             pnlIcerik.Controls.Add(altForm);
             altForm.Show();
+            if (altForm is Form5)
+                GecmiseKaydet("Form5");
         }
 
         private void OzetSayfasiniGoster()
         {
             lblSayfaBaslik.Text = "Kontrol Paneli — Genel Durum ve Duyurular";
             pnlIcerik.Controls.Clear();
-
+            GecmiseKaydet("Ozet");
             VeritabaniYardimcisi.SuresiDolanAraclariMusaitYap();
 
             string rol = VeritabaniYardimcisi.AktifRol;
@@ -560,9 +672,10 @@ namespace TasitMalzemeTalep
 
         private void KullaniciYonetimiGoster()
         {
+
             lblSayfaBaslik.Text = "Kullanıcı Yönetimi ve Birim Sorumlusu / Rol Atama";
             pnlIcerik.Controls.Clear();
-
+            GecmiseKaydet("Kullanici");
             int icGenislik = Math.Max(820, pnlIcerik.ClientSize.Width - 56);
 
             // ÜST KART: Yeni Kullanıcı Ekleme & Rol/Birim Güncelleme Alanı
@@ -583,6 +696,8 @@ namespace TasitMalzemeTalep
                 Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
                 ForeColor = TemaYardimcisi.KoyuYazi
             };
+
+
 
             TextBox txtAdSoyad = new TextBox()
             {
@@ -610,6 +725,7 @@ namespace TasitMalzemeTalep
                 Font = new Font("Segoe UI", 10F),
                 BorderStyle = BorderStyle.FixedSingle
             };
+
             // 1. AD SOYAD: Sadece harf ve boşluk (sayı ve sembol engelli)
             txtAdSoyad.KeyPress += (s, e) =>
             {
@@ -618,7 +734,7 @@ namespace TasitMalzemeTalep
             };
             txtAdSoyad.TextChanged += (s, e) =>
             {
-                string temiz = System.Text.RegularExpressions.Regex.Replace(txtAdSoyad.Text, @"[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]", "");
+                string temiz = Regex.Replace(txtAdSoyad.Text, @"[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]", "");
                 if (txtAdSoyad.Text != temiz)
                 {
                     int pos = txtAdSoyad.SelectionStart;
@@ -635,7 +751,7 @@ namespace TasitMalzemeTalep
             };
             txtKadi.TextChanged += (s, e) =>
             {
-                string temiz = System.Text.RegularExpressions.Regex.Replace(txtKadi.Text, @"[^a-zA-ZçğıöşüÇĞİÖŞÜ]", "");
+                string temiz = Regex.Replace(txtKadi.Text, @"[^a-zA-ZçğıöşüÇĞİÖŞÜ]", "");
                 if (txtKadi.Text != temiz)
                 {
                     int pos = txtKadi.SelectionStart;
@@ -652,7 +768,7 @@ namespace TasitMalzemeTalep
             };
             txtSifre.TextChanged += (s, e) =>
             {
-                string temiz = System.Text.RegularExpressions.Regex.Replace(txtSifre.Text, @"[^\d]", "");
+                string temiz = Regex.Replace(txtSifre.Text, @"[^\d]", "");
                 if (txtSifre.Text != temiz)
                 {
                     int pos = txtSifre.SelectionStart;
@@ -730,7 +846,7 @@ namespace TasitMalzemeTalep
             Action listele = () =>
             {
                 using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
-                using (var adp = new SQLiteDataAdapter("SELECT Id, AdSoyad AS 'Ad Soyad', KullaniciAdi AS 'Kullanıcı Adı', Birim, Rol AS 'Yetki Rolü' FROM Kullanicilar ORDER BY Id ASC", bag))
+                using (var adp = new SQLiteDataAdapter("SELECT Id, AdSoyad AS 'Ad Soyad', KullaniciAdi AS 'Kullanıcı Adı', Birim, Rol AS 'Yetki Rolü' FROM Kullanicilar ORDER BY Id DESC", bag))
                 {
                     DataTable dt = new DataTable();
                     adp.Fill(dt);
@@ -741,58 +857,80 @@ namespace TasitMalzemeTalep
 
             btnEkle.Click += (s, e) =>
             {
-                if (string.IsNullOrWhiteSpace(txtAdSoyad.Text) || string.IsNullOrWhiteSpace(txtKadi.Text) || string.IsNullOrWhiteSpace(txtSifre.Text) || cmbBirim.SelectedIndex == -1)
+                if (string.IsNullOrWhiteSpace(txtAdSoyad.Text) || string.IsNullOrWhiteSpace(txtKadi.Text) || string.IsNullOrWhiteSpace(txtSifre.Text))
                 {
-                    MessageBox.Show("Tüm alanları doldurunuz!"); return;
+                    MessageBox.Show("Lütfen Ad Soyad, Kullanıcı Adı ve Şifre alanlarını doldurun.", "Eksik Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
                 }
+
                 try
                 {
                     using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
-                    using (var cmd = new SQLiteCommand("INSERT INTO Kullanicilar (KullaniciAdi, Sifre, AdSoyad, Birim, Rol) VALUES (@k, @s, @ad, @b, @r)", bag))
+                    using (var cmd = new SQLiteCommand("INSERT INTO Kullanicilar (AdSoyad, KullaniciAdi, Sifre, Birim, Rol) VALUES (@ad, @kadi, @sifre, @birim, @rol)", bag))
                     {
-                        cmd.Parameters.AddWithValue("@k", txtKadi.Text.Trim());
-                        cmd.Parameters.AddWithValue("@s", txtSifre.Text.Trim());
                         cmd.Parameters.AddWithValue("@ad", txtAdSoyad.Text.Trim());
-                        cmd.Parameters.AddWithValue("@b", cmbBirim.Text);
-                        cmd.Parameters.AddWithValue("@r", cmbRol.Text);
+                        cmd.Parameters.AddWithValue("@kadi", txtKadi.Text.Trim());
+                        cmd.Parameters.AddWithValue("@sifre", txtSifre.Text.Trim());
+                        cmd.Parameters.AddWithValue("@birim", cmbBirim.Text);
+                        cmd.Parameters.AddWithValue("@rol", cmbRol.Text);
                         cmd.ExecuteNonQuery();
                     }
-                    VeritabaniYardimcisi.LogKaydet($"Yeni kullanıcı eklendi: {txtKadi.Text} ({cmbRol.Text})");
-                    txtAdSoyad.Clear(); txtKadi.Clear(); txtSifre.Clear();
+
+                    VeritabaniYardimcisi.LogKaydet($"Yeni kullanıcı eklendi: {txtKadi.Text.Trim()} ({cmbRol.Text})");
+                    txtAdSoyad.Clear();
+                    txtKadi.Clear();
+                    txtSifre.Clear();
                     listele();
+                    MessageBox.Show("Kullanıcı başarıyla eklendi.", "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
-                catch (Exception ex) { MessageBox.Show("Hata: " + ex.Message); }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Kullanıcı eklenirken hata oluştu: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
             };
 
             btnRolGuncelle.Click += (s, e) =>
             {
-                if (dgv.SelectedRows.Count == 0 || cmbBirim.SelectedIndex == -1) { MessageBox.Show("Tablodan kullanıcı ve yukarıdan yeni birim/rol seçiniz!"); return; }
+                if (dgv.SelectedRows.Count == 0) return;
                 int id = Convert.ToInt32(dgv.SelectedRows[0].Cells["Id"].Value);
+                string kadi = dgv.SelectedRows[0].Cells["Kullanıcı Adı"].Value?.ToString() ?? "";
+
                 using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
-                using (var cmd = new SQLiteCommand("UPDATE Kullanicilar SET Birim = @b, Rol = @r WHERE Id = @id", bag))
+                using (var cmd = new SQLiteCommand("UPDATE Kullanicilar SET Birim = @birim, Rol = @rol WHERE Id = @id", bag))
                 {
-                    cmd.Parameters.AddWithValue("@b", cmbBirim.Text);
-                    cmd.Parameters.AddWithValue("@r", cmbRol.Text);
+                    cmd.Parameters.AddWithValue("@birim", cmbBirim.Text);
+                    cmd.Parameters.AddWithValue("@rol", cmbRol.Text);
                     cmd.Parameters.AddWithValue("@id", id);
                     cmd.ExecuteNonQuery();
                 }
-                VeritabaniYardimcisi.LogKaydet($"Kullanıcı rol/birim güncellendi (ID: {id} -> {cmbRol.Text})");
+
+                VeritabaniYardimcisi.LogKaydet($"Kullanıcı rol/birim güncellendi: {kadi} -> {cmbRol.Text} / {cmbBirim.Text}");
                 listele();
+                MessageBox.Show("Kullanıcı rol ve birim bilgisi güncellendi.", "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
             };
 
             btnSil.Click += (s, e) =>
             {
                 if (dgv.SelectedRows.Count == 0) return;
-                string kadi = dgv.SelectedRows[0].Cells["Kullanıcı Adı"].Value.ToString();
-                if (kadi == VeritabaniYardimcisi.AktifKullaniciAdi) { MessageBox.Show("Kendi aktif yönetici hesabınızı silemezsiniz!"); return; }
                 int id = Convert.ToInt32(dgv.SelectedRows[0].Cells["Id"].Value);
+                string kadi = dgv.SelectedRows[0].Cells["Kullanıcı Adı"].Value?.ToString() ?? "";
+
+                if (MessageBox.Show($"'{kadi}' kullanıcısını silmek istediğinize emin misiniz?", "Onay", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                    return;
+
                 using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
-                using (var cmd = new SQLiteCommand("DELETE FROM Kullanicilar WHERE Id = @id", bag)) { cmd.Parameters.AddWithValue("@id", id); cmd.ExecuteNonQuery(); }
+                using (var cmd = new SQLiteCommand("DELETE FROM Kullanicilar WHERE Id = @id", bag))
+                {
+                    cmd.Parameters.AddWithValue("@id", id);
+                    cmd.ExecuteNonQuery();
+                }
+
                 VeritabaniYardimcisi.LogKaydet($"Kullanıcı silindi: {kadi}");
                 listele();
             };
 
             ustForm.Controls.AddRange(new Control[] { lblFormBaslik, txtAdSoyad, txtKadi, txtSifre, cmbBirim, cmbRol, btnEkle, btnRolGuncelle, btnSil });
+
             tabloKart.Controls.Add(dgv);
             tabloKart.Controls.Add(lblTabloBaslik);
             dgv.BringToFront();
@@ -806,7 +944,7 @@ namespace TasitMalzemeTalep
         {
             lblSayfaBaslik.Text = "Kurum Birimleri Tanımlama";
             pnlIcerik.Controls.Clear();
-
+            GecmiseKaydet("Birim");
             int icGenislik = Math.Max(820, pnlIcerik.ClientSize.Width - 56);
 
             // ÜST KART: Yeni Birim Ekleme ve Silme Alanı
@@ -827,6 +965,8 @@ namespace TasitMalzemeTalep
                 Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
                 ForeColor = TemaYardimcisi.KoyuYazi
             };
+
+
 
             TextBox txtBirim = new TextBox()
             {
@@ -934,6 +1074,7 @@ namespace TasitMalzemeTalep
             };
 
             ustKart.Controls.AddRange(new Control[] { lblFormBaslik, txtBirim, btnEkle, btnSil });
+
             tabloKart.Controls.Add(dgv);
             tabloKart.Controls.Add(lblTabloBaslik);
             dgv.BringToFront();
@@ -968,6 +1109,8 @@ namespace TasitMalzemeTalep
                 ForeColor = TemaYardimcisi.KoyuYazi
             };
 
+
+
             TextBox txtMalzeme = new TextBox()
             {
                 PlaceholderText = "Malzeme Adı",
@@ -985,6 +1128,7 @@ namespace TasitMalzemeTalep
                 Font = new Font("Segoe UI", 10F),
                 BorderStyle = BorderStyle.FixedSingle
             };
+
             // Malzeme Adı: Sadece harf ve boşluk (sayılar yazılmaz)
             txtMalzeme.KeyPress += (s, e) =>
             {
@@ -1067,11 +1211,52 @@ namespace TasitMalzemeTalep
             Action stokListele = () =>
             {
                 using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
-                using (var adp = new SQLiteDataAdapter("SELECT MalzemeAdi AS 'Malzeme', StokMiktari AS 'Mevcut Stok', Birim, CASE WHEN StokMiktari = 0 THEN '🚨 Tükendi' WHEN StokMiktari < 60 THEN '⚠ Kritik (<60)' ELSE '✔ Yeterli' END AS 'Durum' FROM Malzemeler ORDER BY StokMiktari ASC", bag))
+                using (var adp = new SQLiteDataAdapter("SELECT MalzemeAdi AS 'Malzeme', StokMiktari AS 'Mevcut Stok', Birim, CASE WHEN StokMiktari < 50 THEN '🚨 Kritik Stok' WHEN StokMiktari <= 100 THEN '⚠ Azalan Stok' ELSE '✔ Yeterli' END AS 'Durum' FROM Malzemeler ORDER BY StokMiktari ASC", bag))
                 {
                     DataTable dt = new DataTable();
                     adp.Fill(dt);
                     dgvStok.DataSource = dt;
+                    foreach (DataGridViewRow satir in dgvStok.Rows)
+                    {
+                        if (satir.IsNewRow) continue;
+
+                        int stok = Convert.ToInt32(satir.Cells["Mevcut Stok"].Value);
+
+                        if (stok < 50)
+                        {
+                            satir.DefaultCellStyle.BackColor = Color.FromArgb(255, 220, 220);
+                            satir.DefaultCellStyle.ForeColor = Color.DarkRed;
+                        }
+                        else if (stok <= 100)
+                        {
+                            satir.DefaultCellStyle.BackColor = Color.FromArgb(255, 245, 190);
+                            satir.DefaultCellStyle.ForeColor = Color.DarkGoldenrod;
+                        }
+                        else
+                        {
+                            satir.DefaultCellStyle.BackColor = Color.FromArgb(220, 245, 225);
+                            satir.DefaultCellStyle.ForeColor = Color.DarkGreen;
+                        }
+                    }
+                }
+            };
+            Action kritikStokKontrol = () =>
+            {
+                using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
+                using (var cmd = new SQLiteCommand(
+                    "SELECT COUNT(*) FROM Malzemeler WHERE StokMiktari < 50", bag))
+                {
+                    int kritikSayisi = Convert.ToInt32(cmd.ExecuteScalar());
+
+                    if (kritikSayisi > 0)
+                    {
+                        MessageBox.Show(
+                            kritikSayisi + " malzemenin stok miktarı 50'nin altında!\nLütfen stok yenilemesi yapınız.",
+                            "Kritik Stok Uyarısı",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning
+                        );
+                    }
                 }
             };
 
@@ -1114,12 +1299,1039 @@ namespace TasitMalzemeTalep
             pnlIcerik.Controls.Add(tabloKart);
             pnlIcerik.Controls.Add(ustKart);
             stokListele();
+            kritikStokKontrol();
+        }
+        private void RaporButonuEkle()
+        {
+            // Önce varsa eski rapor çubuğunu temizle
+            for (int i = pnlIcerik.Controls.Count - 1; i >= 0; i--)
+            {
+                if (pnlIcerik.Controls[i].Name == "pnlRaporBar")
+                    pnlIcerik.Controls.RemoveAt(i);
+            }
+
+            Panel pnlRaporBar = new Panel()
+            {
+                Name = "pnlRaporBar",
+                Dock = DockStyle.Top,
+                Height = 46,
+                BackColor = Color.Transparent,
+                Padding = new Padding(28, 6, 28, 0)
+            };
+
+            Button btnRapor = new Button()
+            {
+                Name = "btnGlobalRaporOlustur",
+                Text = "📄  Rapor Oluştur",
+                Size = new Size(165, 36),
+                Dock = DockStyle.Right,
+                BackColor = TemaYardimcisi.KoyuLacivert,
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            btnRapor.FlatAppearance.BorderSize = 0;
+            btnRapor.Click += (s, e) => MalzemeRaporSayfasiniGoster();
+
+            pnlRaporBar.Controls.Add(btnRapor);
+            pnlIcerik.Controls.Add(pnlRaporBar);
+            pnlRaporBar.BringToFront();
+        }
+
+
+        private void MalzemeRaporSayfasiniGoster()
+        {
+            if (pnlIcerik.Controls.Count > 0 && pnlIcerik.Controls[0] is Form5)
+                oncekiRaporKaynagi = "Form5";
+
+            lblSayfaBaslik.Text = "Raporlama Merkezi";
+            pnlIcerik.Controls.Clear();
+            GecmiseKaydet("Rapor");
+
+            int genislik = Math.Max(820, pnlIcerik.ClientSize.Width - 56);
+
+            Panel ustKart = new Panel()
+            {
+                Location = new Point(28, 22),
+                Size = new Size(genislik, 105),
+                BackColor = Color.White,
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
+
+            Label lblBaslik = new Label()
+            {
+                Text = "📊  RAPORLAMA MERKEZİ",
+                Location = new Point(22, 18),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 16F, FontStyle.Bold),
+                ForeColor = TemaYardimcisi.KoyuYazi
+            };
+
+            Label lblAciklama = new Label()
+            {
+                Text = "Talep, kullanıcı ve işlem raporlarını görüntüleyin ve dışa aktarın.",
+                Location = new Point(24, 57),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 10F),
+                ForeColor = Color.FromArgb(100, 116, 139)
+            };
+
+            Button btnGeri = new Button()
+            {
+                Text = "← Geri Dön",
+                Size = new Size(125, 36),
+                Location = new Point(22, 105),
+                BackColor = Color.FromArgb(71, 85, 105),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            btnGeri.FlatAppearance.BorderSize = 0;
+            btnGeri.Click += (s, e) => RaporEkranindanGeriDon();
+
+            Panel kartAlani = new Panel()
+            {
+                Location = new Point(28, 155),
+                Size = new Size(genislik, 180),
+                BackColor = Color.White,
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
+
+            string[] raporAdlari =
+            {
+        "Genel Rapor",
+        "Malzeme Raporu",
+        "Taşıt Raporu",
+        "Kullanıcı Raporu"
+    };
+
+            string[] raporAciklamalari =
+            {
+        "Tüm malzeme ve taşıt talepleri",
+        "Depo ve malzeme talepleri",
+        "Taşıt kullanım talepleri",
+        "Kullanıcı ve birim bilgileri"
+    };
+
+            string[] raporIkonlari = { "📊", "📦", "🚗", "👥" };
+
+            Color[] renkler =
+            {
+        Color.FromArgb(37, 99, 235),
+        Color.FromArgb(22, 163, 74),
+        Color.FromArgb(217, 119, 6),
+        Color.FromArgb(124, 58, 237)
+    };
+
+            for (int i = 0; i < raporAdlari.Length; i++)
+            {
+                int index = i;
+
+                Panel kart = new Panel()
+                {
+                    Location = new Point(20 + (index * 195), 20),
+                    Size = new Size(180, 135),
+                    BackColor = Color.FromArgb(248, 250, 252),
+                    BorderStyle = BorderStyle.FixedSingle
+                };
+
+                Label ikon = new Label()
+                {
+                    Text = raporIkonlari[index],
+                    Location = new Point(15, 12),
+                    Size = new Size(45, 40),
+                    Font = new Font("Segoe UI Emoji", 23F)
+                };
+
+                Label baslik = new Label()
+                {
+                    Text = raporAdlari[index],
+                    Location = new Point(15, 57),
+                    AutoSize = true,
+                    Font = new Font("Segoe UI", 10F, FontStyle.Bold),
+                    ForeColor = renkler[index]
+                };
+
+                Label aciklama = new Label()
+                {
+                    Text = raporAciklamalari[index],
+                    Location = new Point(15, 85),
+                    Size = new Size(155, 35),
+                    Font = new Font("Segoe UI", 8F),
+                    ForeColor = Color.FromArgb(100, 116, 139)
+                };
+
+                kart.Controls.AddRange(new Control[]
+                {
+            ikon, baslik, aciklama
+                });
+                kart.Cursor = Cursors.Hand;
+
+                kart.Click += (s, e) =>
+                {
+                    RaporTuruGoster(index);
+                };
+
+                foreach (Control kontrol in kart.Controls)
+                {
+                    kontrol.Cursor = Cursors.Hand;
+                    kontrol.Click += (s, e) =>
+                    {
+                        RaporTuruGoster(index);
+                    };
+                }
+                kartAlani.Controls.Add(kart);
+            }
+
+            Panel altKart = new Panel()
+            {
+                Location = new Point(28, 355),
+                Size = new Size(genislik, Math.Max(250, pnlIcerik.ClientSize.Height - 385)),
+                BackColor = Color.White,
+                Anchor = AnchorStyles.Top | AnchorStyles.Bottom |
+                         AnchorStyles.Left | AnchorStyles.Right
+            };
+
+            Label lblAltBaslik = new Label()
+            {
+                Text = "Raporlama İşlemleri",
+                Location = new Point(22, 18),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 12F, FontStyle.Bold),
+                ForeColor = TemaYardimcisi.KoyuYazi
+            };
+
+            Label lblBilgi = new Label()
+            {
+                Text = "Rapor türleri ve dışa aktarma özellikleri bir sonraki aşamada etkinleştirilecektir.",
+                Location = new Point(22, 58),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 9.5F),
+                ForeColor = Color.FromArgb(100, 116, 139)
+            };
+
+            altKart.Controls.Add(lblAltBaslik);
+            altKart.Controls.Add(lblBilgi);
+
+            ustKart.Controls.Add(lblBaslik);
+            ustKart.Controls.Add(lblAciklama);
+
+            pnlIcerik.Controls.Add(altKart);
+            pnlIcerik.Controls.Add(kartAlani);
+            pnlIcerik.Controls.Add(btnGeri);
+            pnlIcerik.Controls.Add(ustKart);
+        }
+
+
+
+        private void RaporTuruGoster(int index)
+        {
+            string[] raporAdlari =
+            {
+        "Genel Rapor",
+        "Malzeme Raporu",
+        "Taşıt Raporu",
+        "Kullanıcı Raporu"
+    };
+
+            if (index < 0 || index >= raporAdlari.Length)
+                return;
+            DateTime secilenBaslangic = DateTime.Today.AddMonths(-1);
+            DateTime secilenBitis = DateTime.Today;
+            int secilenDurum = 0;
+
+            if (index != 3)
+            {
+                foreach (Control kontrol in pnlIcerik.Controls)
+                {
+                    if (kontrol is DateTimePicker)
+                    {
+                        DateTimePicker tarih = (DateTimePicker)kontrol;
+
+                        if (tarih.Location.X == 25)
+                            secilenBaslangic = tarih.Value;
+
+                        if (tarih.Location.X == 170)
+                            secilenBitis = tarih.Value;
+                    }
+
+                    if (kontrol is ComboBox)
+                    {
+                        secilenDurum = ((ComboBox)kontrol).SelectedIndex;
+                    }
+                }
+            }
+            pnlIcerik.Controls.Clear();
+            lblSayfaBaslik.Text = raporAdlari[index];
+
+            Label lblBaslik = new Label()
+            {
+                Text = raporAdlari[index],
+                Location = new Point(25, 20),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 17F, FontStyle.Bold),
+                ForeColor = TemaYardimcisi.KoyuYazi
+            };
+
+            Button btnGeri = new Button()
+            {
+                Text = "← Raporlama Merkezine Dön",
+                Location = new Point(25, 65),
+                Size = new Size(220, 38),
+                BackColor = Color.FromArgb(71, 85, 105),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat
+            };
+
+            btnGeri.FlatAppearance.BorderSize = 0;
+            btnGeri.Click += (s, e) => MalzemeRaporSayfasiniGoster();
+            DateTimePicker dtBaslangic = new DateTimePicker()
+            {
+                Format = DateTimePickerFormat.Short,
+                Location = new Point(25, 120),
+                Size = new Size(130, 30),
+                Value = secilenBaslangic
+            };
+
+            DateTimePicker dtBitis = new DateTimePicker()
+            {
+                Format = DateTimePickerFormat.Short,
+                Location = new Point(170, 120),
+                Size = new Size(130, 30),
+                Value = secilenBitis
+            };
+
+            ComboBox cmbDurum = new ComboBox()
+            {
+                Location = new Point(315, 120),
+                Size = new Size(150, 30),
+                DropDownStyle = ComboBoxStyle.DropDownList
+            };
+
+            cmbDurum.Items.AddRange(new object[]
+            {
+    "Tüm Durumlar",
+    "Beklemede",
+    "Onaylandı",
+    "Reddedildi"
+            });
+
+            cmbDurum.SelectedIndex = secilenDurum;
+            if (index != 3)
+            {
+                Label lblBaslangic = new Label()
+                {
+                    Text = "Başlangıç Tarihi:",
+                    Location = new Point(25, 110),
+                    AutoSize = true
+                };
+
+                Label lblBitis = new Label()
+                {
+                    Text = "Bitiş Tarihi:",
+                    Location = new Point(170, 110),
+                    AutoSize = true
+                };
+
+                Label lblDurum = new Label()
+                {
+                    Text = "Talep Durumu:",
+                    Location = new Point(315, 110),
+                    AutoSize = true
+                };
+
+                pnlIcerik.Controls.Add(lblBaslangic);
+                pnlIcerik.Controls.Add(lblBitis);
+                pnlIcerik.Controls.Add(lblDurum);
+
+                pnlIcerik.Controls.Add(dtBaslangic);
+                pnlIcerik.Controls.Add(dtBitis);
+                pnlIcerik.Controls.Add(cmbDurum);
+            }
+            Button btnFiltrele = new Button()
+            {
+                Text = "Filtrele",
+                Location = new Point(485, 120),
+                Size = new Size(110, 30),
+                BackColor = TemaYardimcisi.KoyuLacivert,
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Cursor = Cursors.Hand
+            };
+
+            btnFiltrele.FlatAppearance.BorderSize = 0;
+            btnFiltrele.Click += (s, e) =>
+            {
+                if (dtBaslangic.Value.Date > dtBitis.Value.Date)
+                {
+                    MessageBox.Show(
+                        "Başlangıç tarihi, bitiş tarihinden büyük olamaz!",
+                        "Tarih Uyarısı",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+
+                    return;
+                }
+
+                RaporTuruGoster(index);
+            };
+            if (index != 3)
+            {
+                pnlIcerik.Controls.Add(btnFiltrele);
+            }
+            DataGridView dgv = YeniTabloOlustur();
+            if (index == 0)
+            {
+                int toplam =
+                    TalepSayisiGetir("MalzemeTalepleri") +
+                    TalepSayisiGetir("TasitTalepleri");
+
+                int bekleyen =
+                    TalepSayisiGetir("MalzemeTalepleri", "Beklemede") +
+                    TalepSayisiGetir("TasitTalepleri", "Beklemede");
+
+                int onaylanan =
+                    TalepSayisiGetir("MalzemeTalepleri", "Onaylandı") +
+                    TalepSayisiGetir("TasitTalepleri", "Onaylandı");
+
+                int reddedilen =
+                    TalepSayisiGetir("MalzemeTalepleri", "Reddedildi") +
+                    TalepSayisiGetir("TasitTalepleri", "Reddedildi");
+
+                pnlIcerik.Controls.Add(
+                    RaporOzetKartiOlustur(
+                        "TOPLAM TALEP", toplam.ToString(),
+                        Color.FromArgb(30, 58, 90),
+                        Color.FromArgb(147, 197, 253), 25));
+
+                pnlIcerik.Controls.Add(
+                    RaporOzetKartiOlustur(
+                        "BEKLEMEDE", bekleyen.ToString(),
+                        Color.FromArgb(70, 55, 25),
+                        Color.FromArgb(253, 224, 71), 250));
+
+                pnlIcerik.Controls.Add(
+                    RaporOzetKartiOlustur(
+                        "ONAYLANDI", onaylanan.ToString(),
+                        Color.FromArgb(20, 65, 48),
+                        Color.FromArgb(134, 239, 172), 475));
+
+                pnlIcerik.Controls.Add(
+                    RaporOzetKartiOlustur(
+                        "REDDEDİLDİ", reddedilen.ToString(),
+                        Color.FromArgb(75, 35, 40),
+                        Color.FromArgb(252, 165, 165), 700));
+            }
+
+            dgv.Location = new Point(
+    25,
+    index == 0 ? 275 : (index == 3 ? 120 : 195)
+);
+            dgv.Size = new Size(
+                Math.Max(500, pnlIcerik.ClientSize.Width - 50),
+                Math.Max(250, pnlIcerik.ClientSize.Height - 145)
+            );
+
+            dgv.Anchor = AnchorStyles.Top |
+             AnchorStyles.Left |
+             AnchorStyles.Right;
+
+            string sql = "";
+
+            string malzemeKosulu = "";
+            string tasitKosulu = "";
+
+            if (index != 3)
+            {
+                malzemeKosulu = @"
+        WHERE date(Tarih) >= date(@baslangic)
+        AND date(Tarih) <= date(@bitis)";
+
+                tasitKosulu = @"
+        WHERE date(Tarih) >= date(@baslangic)
+        AND date(Tarih) <= date(@bitis)";
+
+                if (cmbDurum.SelectedIndex > 0)
+                {
+                    malzemeKosulu += " AND Durum = @durum";
+                    tasitKosulu += " AND Durum = @durum";
+                }
+            }
+
+            if (index == 0)
+            {
+                sql = @"
+        SELECT
+            Id AS [Talep No],
+            'Malzeme' AS [Talep Türü],
+            PersonelAdi AS [Personel],
+            Birim AS [Birim],
+            MalzemeAdi AS [Detay],
+            Miktar AS [Miktar / Bilgi],
+            Tarih AS [Talep Tarihi],
+            Durum AS [Durum],
+            YoneticiNotu AS [Yönetici Notu],
+            Onaylayan AS [Değerlendiren],
+            OnayTarihi AS [İşlem Tarihi]
+        FROM MalzemeTalepleri " + malzemeKosulu + @"
+
+        UNION ALL
+
+        SELECT
+            Id,
+            'Taşıt',
+            PersonelAdi,
+            Birim,
+            TasitTuru,
+            GidilecekYer,
+            Tarih,
+            Durum,
+            YoneticiNotu,
+            Onaylayan,
+            OnayTarihi
+        FROM TasitTalepleri " + tasitKosulu;
+            }
+            else if (index == 1)
+            {
+                sql = @"
+        SELECT
+            Id AS [Talep No],
+            'Malzeme' AS [Talep Türü],
+            PersonelAdi AS [Personel],
+            Birim AS [Birim],
+            MalzemeAdi AS [Detay],
+            Miktar AS [Miktar / Bilgi],
+            Tarih AS [Talep Tarihi],
+            Durum AS [Durum],
+            YoneticiNotu AS [Yönetici Notu],
+            Onaylayan AS [Değerlendiren],
+            OnayTarihi AS [İşlem Tarihi]
+        FROM MalzemeTalepleri " + malzemeKosulu;
+            }
+            else if (index == 2)
+            {
+                sql = @"
+        SELECT
+            Id AS [Talep No],
+            'Taşıt' AS [Talep Türü],
+            PersonelAdi AS [Personel],
+            Birim AS [Birim],
+            TasitTuru AS [Taşıt Türü],
+            GidilecekYer AS [Gidilecek Yer],
+            Tarih AS [Talep Tarihi],
+            Durum AS [Durum],
+            YoneticiNotu AS [Yönetici Notu],
+            Onaylayan AS [Değerlendiren],
+            OnayTarihi AS [İşlem Tarihi]
+        FROM TasitTalepleri " + tasitKosulu;
+            }
+            else if (index == 3)
+            {
+                sql = @"
+        SELECT
+            Id AS [Kullanıcı No],
+            KullaniciAdi AS [Kullanıcı Adı],
+            AdSoyad AS [Ad Soyad],
+            Birim AS [Birim],
+            Rol AS [Yetki]
+        FROM Kullanicilar";
+            }
+
+            try
+            {
+                using (var baglanti = VeritabaniYardimcisi.YeniBaglantiAc())
+                using (var komut = new SQLiteCommand(sql, baglanti))
+                {
+                    if (index != 3)
+                    {
+                        komut.Parameters.AddWithValue(
+                            "@baslangic",
+                            dtBaslangic.Value.ToString("yyyy-MM-dd")
+                        );
+
+                        komut.Parameters.AddWithValue(
+                            "@bitis",
+                            dtBitis.Value.ToString("yyyy-MM-dd")
+                        );
+
+                        if (cmbDurum.SelectedIndex > 0)
+                        {
+                            komut.Parameters.AddWithValue(
+                                "@durum",
+                                cmbDurum.SelectedItem.ToString()
+                            );
+                        }
+                    }
+
+                    using (var okuyucu = komut.ExecuteReader())
+                    {
+                        for (int i = 0; i < okuyucu.FieldCount; i++)
+                        {
+                            dgv.Columns.Add("kolon" + i, okuyucu.GetName(i));
+                        }
+
+                        while (okuyucu.Read())
+                        {
+                            object[] satir = new object[okuyucu.FieldCount];
+
+                            for (int i = 0; i < okuyucu.FieldCount; i++)
+                            {
+                                satir[i] = okuyucu.IsDBNull(i)
+                                    ? ""
+                                    : okuyucu.GetValue(i);
+                            }
+
+                            dgv.Rows.Add(satir);
+                        }
+                        if (index == 0)
+                        {
+                            foreach (DataGridViewRow satir in dgv.Rows)
+                            {
+                                string talepTuru = satir.Cells[1].Value?.ToString();
+
+                                if (talepTuru == "Malzeme")
+                                {
+                                    satir.DefaultCellStyle.BackColor =
+                                        Color.FromArgb(219, 234, 254);
+
+                                    satir.DefaultCellStyle.ForeColor =
+                                        Color.FromArgb(30, 64, 120);
+
+                                    satir.DefaultCellStyle.Font =
+                                        new Font("Segoe UI", 9.5F, FontStyle.Bold);
+                                }
+                                else if (talepTuru == "Taşıt")
+                                {
+                                    satir.DefaultCellStyle.BackColor =
+                                        Color.FromArgb(204, 251, 241);
+
+                                    satir.DefaultCellStyle.ForeColor =
+                                        Color.FromArgb(15, 78, 75);
+
+                                    satir.DefaultCellStyle.Font =
+                                        new Font("Segoe UI", 9.5F, FontStyle.Bold);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Rapor verileri alınırken hata oluştu:\n" + ex.Message,
+                    "Rapor Hatası",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+            Button btnExcel = new Button()
+            {
+                Text = "📊 Excel'e Aktar",
+                Location = new Point(620, 120),
+                Size = new Size(145, 35),
+                BackColor = Color.FromArgb(22, 163, 74),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Cursor = Cursors.Hand
+            };
+
+            btnExcel.FlatAppearance.BorderSize = 0;
+            btnExcel.Click += (s, e) =>
+            {
+                ExcelRaporuOlustur(dgv);
+            };
+            Button btnPdf = new Button()
+            {
+                Text = "📄 PDF'ye Aktar",
+                Location = new Point(775, 120),
+                Size = new Size(145, 35),
+                BackColor = Color.FromArgb(220, 38, 38),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Cursor = Cursors.Hand
+            };
+
+            btnPdf.FlatAppearance.BorderSize = 0;
+            btnPdf.Click += (s, e) =>
+            {
+                PdfRaporuOlustur(dgv, raporAdlari[index]);
+            };
+            pnlIcerik.Controls.Add(lblBaslik);
+            pnlIcerik.Controls.Add(lblBaslik);
+            pnlIcerik.Controls.Add(btnGeri);
+
+            if (index != 3)
+            {
+                pnlIcerik.Controls.Add(btnExcel);
+                pnlIcerik.Controls.Add(btnPdf);
+            }
+
+            pnlIcerik.Controls.Add(dgv);
+            pnlIcerik.AutoScroll = true;
+            pnlIcerik.AutoScrollMinSize = new Size(0, dgv.Bottom + 50);
+            pnlIcerik.AutoScrollMinSize = new Size(
+                0,
+                dgv.Bottom + 50
+            );
+            pnlIcerik.AutoScroll = true;
+
+            pnlIcerik.AutoScroll = true;
+
+            if (index == 0)
+            {
+                pnlIcerik.AutoScrollMinSize = new Size(0, 1050);
+            }
+        }
+        private void ExcelRaporuOlustur(DataGridView dgv)
+        {
+            try
+            {
+                using (SaveFileDialog kaydet = new SaveFileDialog())
+                {
+                    kaydet.Filter = "Excel Dosyası (*.xlsx)|*.xlsx";
+                    kaydet.FileName = "TMTYS_Raporu.xlsx";
+
+                    if (kaydet.ShowDialog() != DialogResult.OK)
+                        return;
+
+                    using (var workbook = new XLWorkbook())
+                    {
+                        var worksheet = workbook.Worksheets.Add("Rapor");
+
+                        // Sütun başlıkları
+                        for (int i = 0; i < dgv.Columns.Count; i++)
+                        {
+                            worksheet.Cell(1, i + 1).Value =
+                                dgv.Columns[i].HeaderText;
+
+                            worksheet.Cell(1, i + 1).Style.Font.Bold = true;
+                        }
+
+                        // Tablo verileri
+                        for (int i = 0; i < dgv.Rows.Count; i++)
+                        {
+                            if (dgv.Rows[i].IsNewRow)
+                                continue;
+
+                            for (int j = 0; j < dgv.Columns.Count; j++)
+                            {
+                                object deger = dgv.Rows[i].Cells[j].Value;
+
+                                worksheet.Cell(i + 2, j + 1).Value =
+                                    deger?.ToString() ?? "";
+                            }
+                        }
+
+                        worksheet.Columns().AdjustToContents();
+
+                        workbook.SaveAs(kaydet.FileName);
+                    }
+
+                    MessageBox.Show(
+                        "Excel raporu başarıyla oluşturuldu!",
+                        "İşlem Başarılı",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information
+                    );
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Excel oluşturulamadı:\n" + ex.Message);
+            }
+        }
+
+        private void PdfRaporuOlustur(DataGridView dgv, string raporAdi)
+        {
+            try
+            {
+                using (SaveFileDialog kaydet = new SaveFileDialog())
+                {
+                    kaydet.Filter = "PDF Dosyası (*.pdf)|*.pdf";
+                    kaydet.FileName = "TMTYS_Raporu.pdf";
+
+                    if (kaydet.ShowDialog() != DialogResult.OK)
+                        return;
+
+                    QuestPDF.Fluent.Document.Create(container =>
+                    {
+                        container.Page(page =>
+                        {
+                            page.Size(QuestPDF.Helpers.PageSizes.A4.Landscape());
+                            page.Margin(25);
+                            page.DefaultTextStyle(x => x.FontSize(8));
+
+                            page.Header().Column(column =>
+                            {
+                                column.Item().Text("TMTYS")
+                                    .FontSize(22).Bold();
+
+                                column.Item().Text(raporAdi)
+                                    .FontSize(14).Bold();
+
+                                column.Item().Text(
+                                    "Rapor Oluşturulma Tarihi: " +
+                                    DateTime.Now.ToString("dd.MM.yyyy HH:mm")
+                                );
+                            });
+
+                            page.Content().PaddingTop(15).Table(table =>
+                            {
+                                table.ColumnsDefinition(columns =>
+                                {
+                                    for (int i = 0; i < dgv.Columns.Count; i++)
+                                        columns.RelativeColumn();
+                                });
+
+                                table.Header(header =>
+                                {
+                                    foreach (DataGridViewColumn kolon in dgv.Columns)
+                                    {
+                                        header.Cell()
+                                            .Background("#1E293B")
+                                            .Padding(5)
+                                            .Text(kolon.HeaderText)
+                                            .FontColor("#FFFFFF")
+                                            .Bold()
+                                            .FontSize(7);
+                                    }
+                                });
+
+                                foreach (DataGridViewRow satir in dgv.Rows)
+                                {
+                                    if (satir.IsNewRow)
+                                        continue;
+
+                                    foreach (DataGridViewCell hucre in satir.Cells)
+                                    {
+                                        table.Cell()
+                                            .BorderBottom(0.5f)
+                                            .BorderColor("#CBD5E1")
+                                            .Padding(4)
+                                            .Text(hucre.Value?.ToString() ?? "")
+                                            .FontSize(7);
+                                    }
+                                }
+                            });
+
+                            page.Footer().AlignCenter().Text(text =>
+                            {
+                                text.Span("TMTYS | Sayfa ");
+                                text.CurrentPageNumber();
+                                text.Span(" / ");
+                                text.TotalPages();
+                            });
+                        });
+                    })
+                    .GeneratePdf(kaydet.FileName);
+
+                    MessageBox.Show(
+                        "PDF raporu başarıyla oluşturuldu!",
+                        "İşlem Başarılı",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information
+                    );
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("PDF oluşturulamadı:\n" + ex.Message);
+            }
+        }
+
+        private Panel RaporOzetKartiOlustur(
+    string baslik,
+    string deger,
+    Color arkaPlan,
+    Color yaziRengi,
+    int x)
+        {
+            Panel kart = new Panel()
+            {
+                Location = new Point(x, 165),
+                Size = new Size(210, 85),
+                BackColor = arkaPlan
+            };
+
+            Label lblBaslik = new Label()
+            {
+                Text = baslik,
+                Location = new Point(15, 12),
+                AutoSize = true,
+                ForeColor = yaziRengi,
+                Font = new Font("Segoe UI", 9F)
+            };
+
+            Label lblDeger = new Label()
+            {
+                Text = deger,
+                Location = new Point(15, 35),
+                AutoSize = true,
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 20F, FontStyle.Bold)
+            };
+
+            kart.Controls.Add(lblBaslik);
+            kart.Controls.Add(lblDeger);
+
+            return kart;
+        }
+
+
+        private int TalepSayisiGetir(string tablo, string durum = "")
+        {
+            try
+            {
+                string sql = "SELECT COUNT(*) FROM " + tablo;
+
+                if (!string.IsNullOrEmpty(durum))
+                {
+                    sql += " WHERE Durum = @durum";
+                }
+
+                using (var baglanti = VeritabaniYardimcisi.YeniBaglantiAc())
+                using (var komut = new SQLiteCommand(sql, baglanti))
+                {
+                    if (!string.IsNullOrEmpty(durum))
+                    {
+                        komut.Parameters.AddWithValue("@durum", durum);
+                    }
+
+                    return Convert.ToInt32(komut.ExecuteScalar());
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Talep sayıları alınamadı:\n" + ex.Message,
+                    "Rapor Hatası",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+
+                return 0;
+            }
+        }
+        private int TabloKayitSayisiGetir(string tablo)
+        {
+            try
+            {
+                using (var baglanti = VeritabaniYardimcisi.YeniBaglantiAc())
+                using (var komut = new SQLiteCommand(
+                    "SELECT COUNT(*) FROM " + tablo, baglanti))
+                {
+                    return Convert.ToInt32(komut.ExecuteScalar());
+                }
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+        private DataTable RaporVerisiniGetir()
+        {
+            DataTable dt = new DataTable();
+
+            string sql = @"
+        SELECT
+            'Malzeme' AS 'Talep Türü',
+            MalzemeAdi AS 'Talep Detayı',
+            Miktar AS 'Miktar / Yolcu',
+            PersonelAdi AS 'Personel',
+            Birim AS 'Birim',
+            Tarih AS 'Talep Tarihi',
+            Durum AS 'Durum',
+            COALESCE(YoneticiNotu, '') AS 'Yönetici Notu'
+        FROM MalzemeTalepleri
+
+        UNION ALL
+
+        SELECT
+            'Taşıt' AS 'Talep Türü',
+            COALESCE(TasitTuru, '') || ' - ' ||
+            COALESCE(GidilecekYer, '') || ' - ' ||
+            COALESCE(GidisAmaci, '') AS 'Talep Detayı',
+            CAST(YolcuSayisi AS TEXT) AS 'Miktar / Yolcu',
+            PersonelAdi AS 'Personel',
+            Birim AS 'Birim',
+            Tarih AS 'Talep Tarihi',
+            Durum AS 'Durum',
+            COALESCE(YoneticiNotu, '') AS 'Yönetici Notu'
+        FROM TasitTalepleri
+
+        ORDER BY 6 DESC;
+    ";
+
+            using (var bag = VeritabaniYardimcisi.YeniBaglantiAc())
+            using (var cmd = new SQLiteCommand(sql, bag))
+            using (var adapter = new SQLiteDataAdapter(cmd))
+            {
+                adapter.Fill(dt);
+            }
+
+            return dt;
+        }
+
+
+        private void RaporDosyasiniIndir(DataTable dt)
+        {
+            if (dt == null || dt.Rows.Count == 0)
+            {
+                MessageBox.Show("İndirilecek malzeme talep raporu kaydı bulunamadı.", "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            using (SaveFileDialog sfd = new SaveFileDialog())
+            {
+                sfd.Title = "Malzeme Talep ve Onay Raporunu Kaydet";
+                sfd.Filter = "Excel / CSV Dosyası (*.csv)|*.csv|Metin Dosyası (*.txt)|*.txt";
+                sfd.FileName = $"Malzeme_Talep_Onay_Raporu_{DateTime.Now:yyyyMMdd_HHmm}.csv";
+
+                if (sfd.ShowDialog() == DialogResult.OK)
+                {
+                    StringBuilder sb = new StringBuilder();
+                    char ayrac = sfd.FileName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) ? '\t' : ';';
+
+                    for (int i = 0; i < dt.Columns.Count; i++)
+                    {
+                        if (i > 0) sb.Append(ayrac);
+                        sb.Append(DegerTemizle(dt.Columns[i].ColumnName, ayrac));
+                    }
+                    sb.AppendLine();
+
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        for (int i = 0; i < dt.Columns.Count; i++)
+                        {
+                            if (i > 0) sb.Append(ayrac);
+                            sb.Append(DegerTemizle(row[i]?.ToString() ?? "", ayrac));
+                        }
+                        sb.AppendLine();
+                    }
+
+                    File.WriteAllText(sfd.FileName, sb.ToString(), new UTF8Encoding(true));
+                    VeritabaniYardimcisi.LogKaydet($"Malzeme talep ve onay raporu indirildi: {Path.GetFileName(sfd.FileName)}");
+                    MessageBox.Show("Rapor başarıyla indirildi.", "Başarılı", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+            }
+        }
+
+        private string DegerTemizle(string deger, char ayrac)
+        {
+            string temiz = deger.Replace("\r", " ").Replace("\n", " ");
+            if (temiz.Contains(ayrac) || temiz.Contains("\""))
+                return "\"" + temiz.Replace("\"", "\"\"") + "\"";
+            return temiz;
         }
         private void AracEnvanteriGoster()
         {
             lblSayfaBaslik.Text = "Araç Envanteri ve Otomatik Görev Durumu";
             pnlIcerik.Controls.Clear();
-
+            GecmiseKaydet("Arac");
             VeritabaniYardimcisi.SuresiDolanAraclariMusaitYap();
 
             int icGenislik = Math.Max(820, pnlIcerik.ClientSize.Width - 56);
@@ -1141,6 +2353,8 @@ namespace TasitMalzemeTalep
                 Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
                 ForeColor = TemaYardimcisi.KoyuYazi
             };
+
+
 
             TextBox txtPlaka = new TextBox()
             {
@@ -1277,6 +2491,7 @@ namespace TasitMalzemeTalep
             };
 
             ustKart.Controls.AddRange(new Control[] { lblFormBaslik, txtPlaka, cmbAracTuru, txtModel, btnAracEkle, btnMusaitYap, btnBakimaAl, btnAracSil });
+
             tabloKart.Controls.Add(dgvArac);
             tabloKart.Controls.Add(lblTabloBaslik);
             dgvArac.BringToFront();
@@ -1394,7 +2609,7 @@ namespace TasitMalzemeTalep
             return new Button()
             {
                 Text = metin,
-                Location = new Point(x, y),
+                Location = new System.Drawing.Point(x, y),
                 Size = new Size(w, 36),
                 FlatStyle = FlatStyle.Flat,
                 FlatAppearance = { BorderSize = 0 },
@@ -1447,6 +2662,7 @@ namespace TasitMalzemeTalep
             }
             catch { return 0; }
         }
+
 
         private void btnMalzemeTalep_Click(object sender, EventArgs e) { }
         private void btnTasitTalep_Click(object sender, EventArgs e) { }

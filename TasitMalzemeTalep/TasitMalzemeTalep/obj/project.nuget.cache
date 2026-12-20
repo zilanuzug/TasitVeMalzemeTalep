@@ -1,15 +1,74 @@
 {
   "version": 2,
-  "dgSpecHash": "IXSrplupvjU=",
+  "dgSpecHash": "ZDBl+55Dri0=",
   "success": true,
-  "projectFilePath": "C:\\Users\\Hp\\Desktop\\Belgeler\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep.csproj",
+  "projectFilePath": "C:\\Users\\Zilan\\Documents\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep.csproj",
   "expectedPackageFiles": [
-    "C:\\Users\\Hp\\.nuget\\packages\\sqlite\\3.53.4\\sqlite.3.53.4.nupkg.sha512",
-    "C:\\Users\\Hp\\.nuget\\packages\\sqlitepclraw.bundle_e_sqlite3\\3.0.5\\sqlitepclraw.bundle_e_sqlite3.3.0.5.nupkg.sha512",
-    "C:\\Users\\Hp\\.nuget\\packages\\sqlitepclraw.config.e_sqlite3\\3.0.5\\sqlitepclraw.config.e_sqlite3.3.0.5.nupkg.sha512",
-    "C:\\Users\\Hp\\.nuget\\packages\\sqlitepclraw.core\\3.0.5\\sqlitepclraw.core.3.0.5.nupkg.sha512",
-    "C:\\Users\\Hp\\.nuget\\packages\\sqlitepclraw.provider.e_sqlite3\\3.0.5\\sqlitepclraw.provider.e_sqlite3.3.0.5.nupkg.sha512",
-    "C:\\Users\\Hp\\.nuget\\packages\\system.data.sqlite\\2.0.4\\system.data.sqlite.2.0.4.nupkg.sha512"
+    "C:\\Users\\Zilan\\.nuget\\packages\\closedxml\\0.105.1\\closedxml.0.105.1.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\closedxml.parser\\2.0.0\\closedxml.parser.2.0.0.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\documentformat.openxml\\3.1.1\\documentformat.openxml.3.1.1.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\documentformat.openxml.framework\\3.1.1\\documentformat.openxml.framework.3.1.1.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\excelnumberformat\\1.1.0\\excelnumberformat.1.1.0.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\harfbuzzsharp\\8.3.1.3\\harfbuzzsharp.8.3.1.3.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\harfbuzzsharp.nativeassets.macos\\8.3.1.3\\harfbuzzsharp.nativeassets.macos.8.3.1.3.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\harfbuzzsharp.nativeassets.win32\\8.3.1.3\\harfbuzzsharp.nativeassets.win32.8.3.1.3.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\livechartscore\\2.2.0\\livechartscore.2.2.0.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\livechartscore.skiasharpview\\2.2.0\\livechartscore.skiasharpview.2.2.0.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\livechartscore.skiasharpview.winforms\\2.2.0\\livechartscore.skiasharpview.winforms.2.2.0.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\opentk\\3.1.0\\opentk.3.1.0.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\opentk.glcontrol\\3.1.0\\opentk.glcontrol.3.1.0.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\questpdf\\2026.9.2\\questpdf.2026.9.2.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\rbush.signed\\4.0.0\\rbush.signed.4.0.0.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\sixlabors.fonts\\1.0.0\\sixlabors.fonts.1.0.0.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\skiasharp\\3.119.2\\skiasharp.3.119.2.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\skiasharp.harfbuzz\\3.119.2\\skiasharp.harfbuzz.3.119.2.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\skiasharp.nativeassets.macos\\3.119.2\\skiasharp.nativeassets.macos.3.119.2.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\skiasharp.nativeassets.win32\\3.119.2\\skiasharp.nativeassets.win32.3.119.2.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\skiasharp.views.desktop.common\\3.119.2\\skiasharp.views.desktop.common.3.119.2.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\skiasharp.views.windowsforms\\3.119.2\\skiasharp.views.windowsforms.3.119.2.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\sqlite\\3.53.4\\sqlite.3.53.4.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\sqlitepclraw.bundle_e_sqlite3\\3.0.5\\sqlitepclraw.bundle_e_sqlite3.3.0.5.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\sqlitepclraw.config.e_sqlite3\\3.0.5\\sqlitepclraw.config.e_sqlite3.3.0.5.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\sqlitepclraw.core\\3.0.5\\sqlitepclraw.core.3.0.5.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\sqlitepclraw.provider.e_sqlite3\\3.0.5\\sqlitepclraw.provider.e_sqlite3.3.0.5.nupkg.sha512",
+    "C:\\Users\\Zilan\\.nuget\\packages\\system.data.sqlite\\2.0.4\\system.data.sqlite.2.0.4.nupkg.sha512"
   ],
-  "logs": []
+  "logs": [
+    {
+      "code": "NU1701",
+      "level": "Warning",
+      "message": "'OpenTK 3.1.0' paketi, proje hedef çerçevesi 'net10.0-windows7.0' yerine '.NETFramework,Version=v4.6.1, .NETFramework,Version=v4.6.2, .NETFramework,Version=v4.7, .NETFramework,Version=v4.7.1, .NETFramework,Version=v4.7.2, .NETFramework,Version=v4.8, .NETFramework,Version=v4.8.1' kullanılarak geri yüklendi. Bu paket projenizle tamamen uyumlu olmayabilir.",
+      "projectPath": "C:\\Users\\Zilan\\Documents\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\Zilan\\Documents\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep.csproj",
+      "libraryId": "OpenTK",
+      "targetGraphs": [
+        "net10.0-windows"
+      ]
+    },
+    {
+      "code": "NU1701",
+      "level": "Warning",
+      "message": "'OpenTK.GLControl 3.1.0' paketi, proje hedef çerçevesi 'net10.0-windows7.0' yerine '.NETFramework,Version=v4.6.1, .NETFramework,Version=v4.6.2, .NETFramework,Version=v4.7, .NETFramework,Version=v4.7.1, .NETFramework,Version=v4.7.2, .NETFramework,Version=v4.8, .NETFramework,Version=v4.8.1' kullanılarak geri yüklendi. Bu paket projenizle tamamen uyumlu olmayabilir.",
+      "projectPath": "C:\\Users\\Zilan\\Documents\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\Zilan\\Documents\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep.csproj",
+      "libraryId": "OpenTK.GLControl",
+      "targetGraphs": [
+        "net10.0-windows"
+      ]
+    },
+    {
+      "code": "NU1701",
+      "level": "Warning",
+      "message": "'SkiaSharp.Views.WindowsForms 3.119.2' paketi, proje hedef çerçevesi 'net10.0-windows7.0' yerine '.NETFramework,Version=v4.6.1, .NETFramework,Version=v4.6.2, .NETFramework,Version=v4.7, .NETFramework,Version=v4.7.1, .NETFramework,Version=v4.7.2, .NETFramework,Version=v4.8, .NETFramework,Version=v4.8.1' kullanılarak geri yüklendi. Bu paket projenizle tamamen uyumlu olmayabilir.",
+      "projectPath": "C:\\Users\\Zilan\\Documents\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\Zilan\\Documents\\GitHub\\TasitVeMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep\\TasitMalzemeTalep.csproj",
+      "libraryId": "SkiaSharp.Views.WindowsForms",
+      "targetGraphs": [
+        "net10.0-windows"
+      ]
+    }
+  ]
 }
